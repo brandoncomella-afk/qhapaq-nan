@@ -12,7 +12,7 @@
 
   let mode = 'solo', S = null, V = null, me = 0, net = null, room = '', seats = [], myToken = store.get('token');
   if (!myToken) { myToken = Array.from(crypto.getRandomValues(new Uint32Array(3)), n => n.toString(36)).join(''); store.set('token', myToken); }
-  let curtain = false, sel = null, hot = null, prevHand = null, aiTimer = 0, lastLog = '', shownOwned = {}, keepSel = new Set(), overSeen = false, noteTimer = 0, offline = '';
+  let curtain = false, sel = null, hot = null, prevHand = null, aiTimer = 0, lastLog = '', shownOwned = {}, keepSel = new Set(), overSeen = false, noteTimer = 0, newsTimer = 0, offline = '', known = null, focus = null, shownScore = [];
   const cfg = Object.assign({ tab: 'solo', name: 'You', rivals: 2, level: 'normal', count: 2, names: ['Player 1', 'Player 2', 'Player 3', 'Player 4'], fill: 0, sound: true }, store.get('cfg') || {});
   const saveCfg = () => store.set('cfg', cfg);
   const BOTS = ['Mayta', 'Chaska', 'Illari'];
@@ -34,7 +34,7 @@
     if (cfg.tab === 'hot') b = `<label>Players on this screen</label>${seg('count', [[2, '2'], [3, '3'], [4, '4']], cfg.count)}<div class="names">${Array.from({ length: cfg.count }, (_, i) => `<input id="n${i}" data-n="${i}" aria-label="Name of player ${i + 1}" maxlength="14" value="${esc(cfg.names[i])}" autocomplete="off">`).join('')}</div>${cfg.count < 4 ? `<label>Add computer rivals</label>${seg('fill', Array.from({ length: 5 - cfg.count }, (_, i) => [i, i || 'None']), Math.min(cfg.fill, 4 - cfg.count))}${cfg.fill ? lev : ''}` : ''}<button class="go" id="go">Start the game</button>`;
     if (cfg.tab === 'net') b = `<label for="name">Your name</label><input id="name" maxlength="14" placeholder="What friends will see" value="${esc(cfg.name === 'You' ? '' : cfg.name)}" autocomplete="off"><button class="go" id="open">Open a room</button><label for="code">Or join a friend’s room</label><div class="row"><input id="code" maxlength="5" placeholder="Room code" autocapitalize="characters" autocomplete="off" value="${esc(joinCode)}"><button class="go alt" id="join">Join</button></div>`;
     const sv = store.get('save');
-    html($('setup'), `${sv ? `<button class="go alt" id="resume">Continue your saved game</button>` : ''}<div class="tabs" role="group" aria-label="Way to play">${tabs.map(([k, t]) => `<button data-set="tab" data-v="${k}" aria-pressed="${k === cfg.tab}">${t}</button>`).join('')}</div>${b}<p class="err" role="alert">${esc(err)}</p><button class="link" id="how">How to play</button>`);
+    html($('setup'), `${sv ? `<button class="go alt" id="resume">Continue your saved game</button>` : ''}<div class="tabs" role="group" aria-label="Way to play">${tabs.map(([k, t]) => `<button data-set="tab" data-v="${k}" aria-pressed="${k === cfg.tab}">${t}</button>`).join('')}</div>${b}<p class="err" role="alert">${esc(err)}</p><div class="foot"><button class="link" id="how">How to play</button><button class="link" id="fb">Send feedback</button></div>`);
   }
   const joinCode = /^#[A-Za-z]{5}$/.test(location.hash) ? location.hash.slice(1).toUpperCase() : '';
   if (joinCode && NET.available) cfg.tab = 'net';
@@ -42,7 +42,7 @@
   $('setup').addEventListener('click', e => {
     const b = e.target.closest('button'); if (!b) return;
     if (b.dataset.set) { const v = b.dataset.v; cfg[b.dataset.set] = isNaN(v) ? v : +v; saveCfg(); return menu(); }
-    if (b.id === 'how') return rules();
+    if (b.id === 'how') return rules(); if (b.id === 'fb') return feedback();
     if (b.id === 'go') return startLocal();
     if (b.id === 'resume') return resume();
     if (b.id === 'open') return openRoom();
@@ -127,7 +127,7 @@
   // ---- game loop
   const humanTurn = () => { let p = S.players.findIndex(q => q.kind === 'human' && q.pending.length); return p >= 0 ? p : S.turn; };
   function enter() {
-    $('menu').hidden = true; $('game').hidden = false; shownOwned = {}; prevHand = null; overSeen = false; lastLog = ''; sel = hot = null; keepSel.clear(); curtain = false; offline = '';
+    $('menu').hidden = true; $('game').hidden = false; shownOwned = {}; prevHand = null; overSeen = false; lastLog = ''; sel = hot = null; keepSel.clear(); curtain = false; offline = ''; known = null; focus = null; shownScore = []; endNews(); $('card').hidden = true;
     if (mode === 'hot') { me = humanTurn(); if (S.players[me].kind !== 'human') me = S.players.findIndex(q => q.kind === 'human'); curtain = S.phase !== 'over'; }
     board(true); mode === 'guest' ? render() : changed(true);
   }
@@ -157,24 +157,27 @@
 
   // ---- map
   const map = $('map'), box = $('mapbox'); let port = false, bd = null, cam = null;
+  const stacked = matchMedia('(max-width:900px),(max-aspect-ratio:1/1)');
   function board(force) {
     const r = box.getBoundingClientRect(); if (!r.width || !r.height) return;
-    const p = Math.min(r.width / D.W, r.height / D.H) < Math.min(r.width / D.H, r.height / D.W);
+    // On stacked layouts judge by the whole window, so opening the order panel never turns the map.
+    const bh = stacked.matches ? innerHeight * .52 : r.height, p = Math.min(r.width / D.W, bh / D.H) < Math.min(r.width / D.H, bh / D.W);
     if (p !== port || !bd || force) { port = p; bd = A.board(p); map.innerHTML = bd.html; shownOwned = {}; cam = null; }
     map.setAttribute('viewBox', `0 0 ${r.width} ${r.height}`); map.style.setProperty('--px', 1);
     const fit = Math.min(r.width / bd.w, r.height / bd.h);
-    if (!cam) { const k = Math.max(fit, port ? r.width / bd.w : Math.min(.4, r.height / bd.h)); const c = A.T(985, 435); cam = { k, x: r.width / 2 - c[0] * k, y: r.height / 2 - c[1] * k }; }
+    if (cam && !cam.moved) cam = null; // still at the opening view, so refit it to the new size
+    if (!cam) { const k = Math.max(fit, port ? Math.max(.45, r.width / bd.w) : Math.min(.4, r.height / bd.h)); const c = A.T(985, 499); cam = { k, x: r.width / 2 - c[0] * k, y: r.height / 2 - c[1] * k }; }
     cam.fit = fit; clamp();
   }
   function clamp() {
     const w = box.clientWidth, h = box.clientHeight; cam.k = Math.min(Math.max(cam.k, cam.fit), 2.5);
-    const ax = (v, s, b) => b * cam.k <= s ? (s - b * cam.k) / 2 : Math.min(0, Math.max(s - b * cam.k, v));
+    const ax = (v, s, b) => b * cam.k <= s ? (s - b * cam.k) / 2 : Math.min(60, Math.max(s - b * cam.k - 60, v));
     cam.x = ax(cam.x, w, bd.w); cam.y = ax(cam.y, h, bd.h);
     if (!map.querySelector('#cam')) { const g = document.createElementNS('http://www.w3.org/2000/svg', 'g'); g.id = 'cam'; g.append(...map.childNodes); map.append(g); }
     map.querySelector('#cam').setAttribute('transform', `translate(${cam.x} ${cam.y}) scale(${cam.k})`);
   }
-  function zoom(f, x = box.clientWidth / 2, y = box.clientHeight / 2) { const k = Math.min(Math.max(cam.k * f, cam.fit), 2.5), q = k / cam.k; cam.x = x - (x - cam.x) * q; cam.y = y - (y - cam.y) * q; cam.k = k; clamp(); }
-  const ro = new ResizeObserver(() => { if (!$('game').hidden) { const p = port; board(); if (p !== port) render(); } }); ro.observe(box);
+  function zoom(f, x = box.clientWidth / 2, y = box.clientHeight / 2) { const k = Math.min(Math.max(cam.k * f, cam.fit), 2.5), q = k / cam.k; cam.x = x - (x - cam.x) * q; cam.y = y - (y - cam.y) * q; cam.k = k; cam.moved = true; clamp(); }
+  const ro = new ResizeObserver(() => { if (!$('game').hidden) { const p = port; board(); if (p !== port) { render(); if (focus !== null) showOrder(focus); } else if (V) track(); } }); ro.observe(box);
   $('zin').onclick = () => zoom(1.4); $('zout').onclick = () => zoom(1 / 1.4);
   box.addEventListener('wheel', e => { if (e.target.closest('#card')) return; e.preventDefault(); const r = box.getBoundingClientRect(); zoom(Math.exp(-e.deltaY * .0016), e.clientX - r.left, e.clientY - r.top); }, { passive: false });
   const pt = new Map(); let moved = 0, gap = 0;
@@ -183,7 +186,7 @@
   map.addEventListener('pointermove', e => {
     const p = xy(e), o = pt.get(e.pointerId);
     if (!o) { if (e.pointerType === 'mouse') hover(p); return; }
-    if (pt.size === 1) { moved += Math.hypot(p[0] - o[0], p[1] - o[1]); if (moved > 6) { cam.x += p[0] - o[0]; cam.y += p[1] - o[1]; clamp(); } }
+    if (pt.size === 1) { moved += Math.hypot(p[0] - o[0], p[1] - o[1]); if (moved > 6) { cam.moved = true; cam.x += p[0] - o[0]; cam.y += p[1] - o[1]; clamp(); } }
     pt.set(e.pointerId, p);
     if (pt.size === 2) { moved = 99; const [a, b] = [...pt.values()], d = Math.hypot(a[0] - b[0], a[1] - b[1]); if (gap) zoom(d / gap, (a[0] + b[0]) / 2, (a[1] + b[1]) / 2); gap = d; }
   });
@@ -196,13 +199,13 @@
     A.cells.forEach((cs, i) => cs.forEach(q => { const t = A.T(q[0], q[1]), a = q[2] + (port ? Math.PI / 2 : 0), dx = x - t[0], dy = y - t[1], u = Math.max(0, Math.abs(dx * Math.cos(a) + dy * Math.sin(a)) - q[3] / 2), v = Math.abs(-dx * Math.sin(a) + dy * Math.cos(a)), d = Math.hypot(u, v); if (d < rd) { rd = d; r = i; } }));
     return r >= 0 ? { r } : null;
   }
-  let over = null;
+  let over = null, back = null; // back: the view to return to after looking at an order
   function hover(p) { const n = near(p), id = n && n.r !== undefined ? n.r : null; map.style.cursor = n ? 'pointer' : 'grab'; if (id === over) return; if (over !== null) $('r' + over)?.classList.remove('over'); over = id; if (id !== null) $('r' + id).classList.add('over'); }
   function tap(p) { const n = near(p); if (!n) { closeCard(); return; } n.c !== undefined ? cityCard(n.c) : roadCard(n.r); }
-  function closeCard() { sel = null; $('card').hidden = true; marks(); }
-  function cityCard(i) { sel = null; const c = D.cities[i], q = { Chinchay: 'Chinchaysuyu, the northern quarter', Anti: 'Antisuyu, the eastern quarter', Kunti: 'Kuntisuyu, the southwestern quarter', Qulla: 'Qullasuyu, the southern quarter', Cusco: 'Centre of the four quarters' }[c.suyu]; html($('card'), `<h3>${c.name}</h3><p>${c.note}</p><p class="sub">${q}</p><button data-x>Close</button>`); $('card').hidden = false; marks([i]); }
+  function closeCard() { if (focus !== null && back && cam) { Object.assign(cam, back); clamp(); } back = null; sel = null; focus = null; orderOn(); $('card').hidden = true; marks(); }
+  function cityCard(i) { sel = null; focus = null; orderOn(); const c = D.cities[i], q = { Chinchay: 'Chinchaysuyu, the northern quarter', Anti: 'Antisuyu, the eastern quarter', Kunti: 'Kuntisuyu, the southwestern quarter', Qulla: 'Qullasuyu, the southern quarter', Cusco: 'Centre of the four quarters' }[c.suyu]; html($('card'), `<h3>${c.name}</h3><p>${c.note}</p><p class="sub">${q}</p><button data-x>Close</button>`); $('card').hidden = false; marks([i]); }
   function roadCard(id) {
-    const r = D.routes[id], o = V.owner[id]; sel = id;
+    const r = D.routes[id], o = V.owner[id]; sel = id; focus = null; orderOn();
     let b = `<h3>${city(r.a)} to ${city(r.b)}</h3><p>${plural(r.len, 'stone')}, ${plural(E.PTS[r.len], 'point')}. ${r.color < 0 ? 'Any one good' : tile(r.color, 20) + E.GOODS[r.color]}${r.llamas ? ', and at least 1 llama to cross the rope bridge' : ''}.</p>`;
     if (o !== undefined) b += `<p class="sub">Built by ${esc(V.players[o].name)}.</p>`;
     else if (!E.canOwn(V, me, id)) b += `<p class="sub">${V.players.length === 2 ? 'In a two-player game only one of these twin roads can be built.' : 'You already own the twin of this road.'}</p>`;
@@ -219,7 +222,13 @@
     const m = map.querySelector('#marks'); if (!m) return;
     m.innerHTML = cs.map(i => { const [x, y] = A.T(D.cities[i].x, D.cities[i].y); return `<circle class="ring" cx="${x}" cy="${y}" r="${i === E.CUSCO ? 40 : 30}"/>`; }).join('');
     map.querySelectorAll('.road.sel').forEach(g => g.classList.remove('sel')); if (road !== undefined) $('r' + road).classList.add('sel');
+    // An order in focus: everything else steps back, and the two places get beacons and big labels.
+    const f = !!focus && road === undefined; map.classList.toggle('focus', f);
+    map.querySelectorAll('.city').forEach(g => g.classList.toggle('hit', f && cs.includes(+g.id.slice(1))));
+    if (f) { const [a, b] = cs.map(i => A.T(D.cities[i].x, D.cities[i].y)); m.innerHTML = `<path class="link2" d="M${a}L${b}"/>` + [a, b].map(p => `<g transform="translate(${p})"><circle class="beam" r="46"/><circle class="disc" r="46"/></g>`).join(''); }
   }
+  const orderOn = () => document.querySelectorAll('[data-o],[data-k]').forEach(b => b.classList.toggle('on', !!focus && (b.dataset.o ?? b.dataset.k) == focus));
+  function showOrder(id, move = true) { const o = D.orders[id]; if (focus === null) back = move ? { k: cam.k, x: cam.x, y: cam.y } : null; else if (move && !back) back = { k: cam.k, x: cam.x, y: cam.y }; sel = null; focus = String(id); $('card').hidden = true; endNews(); marks([o.a, o.b]); if (move) look(o.a, o.b); orderOn(); }
 
   // ---- drawing the rest of the table
   function note(t) { const n = $('status'); n.textContent = t; n.classList.add('flash'); clearTimeout(noteTimer); noteTimer = setTimeout(() => { n.classList.remove('flash'); status(); }, 2600); }
@@ -230,15 +239,19 @@
     else if (V.phase === 'over') t = 'The game is over';
     else if (V.phase === 'setup') t = V.players[me].pending.length ? 'Choose your royal orders' : 'Waiting for the others to choose orders';
     else if (V.turn !== me) t = `${p.name} is playing`;
+    else if (V.players[me].pending.length) t = 'Choose which orders to keep';
     else t = V.drew ? 'Your turn: draw one more card' : (V.left !== null ? 'Your last turn: ' : 'Your turn: ') + 'draw, build or ask for orders';
     n.textContent = t; n.classList.toggle('mine', V.phase === 'play' && V.turn === me);
   }
   function render() {
     if (!V) return; const pl = V.players[me], L = curtain ? { draw: false, claim: [], orders: false } : E.legal(V, me), my = V.phase === 'play' && V.turn === me && !curtain && !offline;
     html($('chips'), V.players.map((p, i) => `<div class="chip${V.turn === i && V.phase === 'play' ? ' on' : ''}" style="--c:${A.PCOL[i]}"><span class="em">${emb(i, 26)}</span><b>${esc(p.name)}</b><span class="sc" title="Points from roads">${p.score}</span><small><span title="Stones left">${plural(p.tiles, 'stone')}</span> <span>${plural(p.cards, 'card')}</span> <span>${plural(p.nOrders, 'order')}</span></small></div>`).join(''));
-    html($('tools'), `<button id="tRules">Rules</button><button id="tSound" aria-pressed="${cfg.sound}">Sound ${cfg.sound ? 'on' : 'off'}</button><button id="tMenu">Menu</button>`);
+    html($('tools'), `<button id="tRules">Rules</button><button id="tSound" aria-pressed="${cfg.sound}">Sound ${cfg.sound ? 'on' : 'off'}</button><button id="tFeed">Feedback</button><button id="tMenu">Menu</button>`);
+    track();
     // roads
-    const lg = map.querySelector('#built'); if (lg) for (const id in V.owner) if (shownOwned[id] === undefined) { const t = document.createElementNS('http://www.w3.org/2000/svg', 'g'); const fresh = Object.keys(shownOwned).length > 0 || Object.keys(V.owner).length === 1; t.innerHTML = A.builtRoad(id, V.owner[id], fresh); lg.append(t.firstChild); shownOwned[id] = 1; }
+    const lg = map.querySelector('#built'); const news = known ? Object.keys(V.owner).filter(i => !known.has(i)) : []; known = new Set(Object.keys(V.owner));
+    if (lg) for (const id in V.owner) if (shownOwned[id] === undefined) { const t = document.createElementNS('http://www.w3.org/2000/svg', 'g'); const fresh = news.includes(id); t.innerHTML = A.builtRoad(id, V.owner[id], fresh); lg.append(t.firstChild); shownOwned[id] = 1; }
+    news.forEach(built);
     const can = new Set(my ? L.claim : []);
     D.routes.forEach(r => { const g = $('r' + r.id); if (!g) return; const own = V.owner[r.id] !== undefined; g.classList.toggle('can', can.has(r.id)); g.classList.toggle('shut', !own && !E.isOpen(V, r.id)); g.classList.toggle('dim', hot !== null && !own && r.color !== hot && r.color >= 0); });
     // market
@@ -253,35 +266,90 @@
     if (!hide) prevHand = pl.hand.slice();
     // newest event
     const l = V.log[V.log.length - 1], key = V.log.length + (l ? l.text + l.p : '') + V.turn + V.drew;
-    if (l && key !== lastLog) { if (lastLog && V.last) { const t = V.last.type; t === 'claim' ? play(2, 4, 6) : t === 'draw' ? play(3) : play(1, 3); if (V.last.p !== me && V.phase !== 'setup') note(`${l.p >= 0 ? V.players[l.p].name + ' ' : ''}${l.text}`); else if (V.phase === 'play') { $('status').classList.remove('flash'); } if (l.p !== me && V.last.p === me && t !== 'claim') note(l.text); } lastLog = key; }
-    status();
+    if (l && key !== lastLog) { if (lastLog && V.last) { const t = V.last.type; t === 'claim' ? play(2, 4, 6) : t === 'draw' ? play(3) : play(1, 3); if (t === 'claim') $('status').classList.remove('flash'); else if (V.last.p !== me && V.phase !== 'setup') note(`${l.p >= 0 ? V.players[l.p].name + ' ' : ''}${l.text}`); else if (V.phase === 'play') { $('status').classList.remove('flash'); } if (l.p !== me && V.last.p === me && t !== 'claim') note(l.text); } lastLog = key; }
+    status(); if (focus !== null) orderOn();
     if (sel !== null && V.owner[sel] !== undefined) closeCard();
     dialogs();
   }
   $('market').addEventListener('click', e => { const b = e.target.closest('button'); if (!b) return; if (b.dataset.slot !== undefined) return act({ type: 'draw', slot: +b.dataset.slot }); if (b.id === 'bOrders') act({ type: 'orders' }); if (b.id === 'bPass') act({ type: 'pass' }); if (b.id === 'bBuild') buildList(); });
-  $('orders').addEventListener('click', e => { const b = e.target.closest('button'); if (b) { const o = D.orders[b.dataset.o]; $('card').hidden = true; marks([o.a, o.b]); look(o.a, o.b); } });
+  $('orders').addEventListener('click', e => { const b = e.target.closest('button'); if (b) focus === b.dataset.o ? closeCard() : showOrder(b.dataset.o); });
   $('hand').addEventListener('click', e => { const b = e.target.closest('button'); if (!b) return; hot = hot === +b.dataset.c ? null : +b.dataset.c; if (hot === 8) hot = null; render(); });
-  $('tools').addEventListener('click', e => { const b = e.target.closest('button'); if (!b) return; if (b.id === 'tRules') rules(); if (b.id === 'tSound') { cfg.sound = !cfg.sound; saveCfg(); render(); play(2, 4); } if (b.id === 'tMenu') leave(); });
-  function look(a, b) { const A1 = A.T(D.cities[a].x, D.cities[a].y), B = b === undefined ? A1 : A.T(D.cities[b].x, D.cities[b].y), w = box.clientWidth, h = box.clientHeight; const k = Math.min(w / (Math.abs(A1[0] - B[0]) + 170), h / (Math.abs(A1[1] - B[1]) + 170)); if (k < cam.k) cam.k = k; cam.k = Math.max(cam.k, cam.fit); cam.x = w / 2 - (A1[0] + B[0]) / 2 * cam.k; cam.y = h / 2 - (A1[1] + B[1]) / 2 * cam.k; clamp(); }
+  $('tools').addEventListener('click', e => { const b = e.target.closest('button'); if (!b) return; if (b.id === 'tRules') rules(); if (b.id === 'tSound') { cfg.sound = !cfg.sound; saveCfg(); render(); play(2, 4); } if (b.id === 'tMenu') leave(); if (b.id === 'tFeed') feedback(); });
+  function look(a, b) { const A1 = A.T(D.cities[a].x, D.cities[a].y), B = b === undefined ? A1 : A.T(D.cities[b].x, D.cities[b].y), w = box.clientWidth, h = box.clientHeight; if (cam.k > cam.fit * 1.01) cam.moved = true; const k = Math.min((w - 150) / (Math.abs(A1[0] - B[0]) + 40), (h - 130) / (Math.abs(A1[1] - B[1]) + 40)); if (k < cam.k) cam.k = k; cam.k = Math.max(cam.k, cam.fit); cam.x = w / 2 - (A1[0] + B[0]) / 2 * cam.k; cam.y = h / 2 - (A1[1] + B[1]) / 2 * cam.k; clamp(); }
 
   // ---- dialogs
   const dlg = $('dlg'); let dk = '';
   function show(k, h) { dk = k; html(dlg, h); dlg.className = k; if (!dlg.open) dlg.showModal(); }
   function hide() { dk = ''; if (dlg.open) dlg.close(); }
-  dlg.addEventListener('cancel', e => { if (dk === 'keep' || dk === 'curtain') e.preventDefault(); else dk = ''; });
-  dlg.addEventListener('close', () => { if (dk === 'keep' || dk === 'curtain') dlg.showModal(); else dk = ''; });
+  dlg.addEventListener('cancel', e => { if (dk === 'curtain') e.preventDefault(); else dk = ''; });
+  dlg.addEventListener('close', () => { if (dk === 'curtain') dlg.showModal(); else dk = ''; });
   function dialogs() {
-    const pl = V.players[me];
-    if (V.phase === 'over') { if (!overSeen) { overSeen = true; play(0, 2, 4, 6, 7); setTimeout(results, 900); } if (dk === 'keep' || dk === 'curtain') hide(); return; }
+    const pl = V.players[me], pick = V.phase !== 'over' && !curtain && pl.pending.length > 0;
+    if (!pick && !$('pick').hidden && focus !== null) closeCard();
+    $('pick').hidden = !pick; $('zoom').classList.toggle('off', pick); $('side').hidden = pick;
+    if (V.phase === 'over') { if (!overSeen) { overSeen = true; play(0, 2, 4, 6, 7); setTimeout(results, 900); } if (dk === 'curtain') hide(); return; }
     if (curtain) { return show('curtain', `<svg viewBox="-12 -12 24 24" width="90" height="90" style="background:${A.PCOL[me]}">${A.emblem(me)}</svg><h2>Pass to ${esc(pl.name)}</h2><p>Everyone else, look away.</p><button class="go" id="ready">I’m ${esc(pl.name)}, show my cards</button>`); }
-    if (pl.pending.length) { if (dk === 'peek') return; return keepDlg(); }
-    if (dk === 'keep' || dk === 'curtain') hide();
+    if (dk === 'curtain') hide();
+    if (pick) keepPanel();
   }
-  function keepDlg() {
+  // Choosing orders happens beside the map, so the roads already taken stay in view.
+  function keepPanel() {
     const pl = V.players[me], n = Math.min(pl.keep, pl.pending.length); [...keepSel].forEach(i => pl.pending.includes(i) || keepSel.delete(i));
-    show('keep', `<h2>Royal orders</h2><p>The knotted cords have arrived from Cusco. Keep at least ${n}. A finished order adds its points and an unfinished one takes them away.</p><div class="opts">${pl.pending.map(i => { const o = D.orders[i]; return `<button class="opt" id="k${i}" data-k="${i}" aria-pressed="${keepSel.has(i)}">${mini(o)}<span>${city(o.a)} to ${city(o.b)}</span><b>${o.pts}</b></button>`; }).join('')}</div><button class="go" id="kOk" ${keepSel.size < n ? 'disabled' : ''}>${keepSel.size < n ? `Choose ${n - keepSel.size} more` : `Keep ${keepSel.size}`}</button>`);
+    html($('pick'), `<h2>Choose royal orders</h2><p>Keep at least ${n}. Tap one to choose it and see it on the map. A missed order loses its points.</p><div class="opts">${pl.pending.map(i => { const o = D.orders[i]; return `<button class="opt" id="k${i}" data-k="${i}" aria-pressed="${keepSel.has(i)}"><i>${keepSel.has(i) ? '✓' : ''}</i><span>${city(o.a)} to ${city(o.b)}</span><b>${o.pts}</b></button>`; }).join('')}</div><button class="go" id="kOk" ${keepSel.size < n ? 'disabled' : ''}>${keepSel.size < n ? `Choose ${n - keepSel.size} more` : `Keep ${keepSel.size}`}</button>${pl.orders.length ? `<div class="mine"><h3>Orders you already have</h3><ul>${pl.orders.map(o => { const r = D.orders[o], ok = E.orderDone(V, me, o); return `<li><button class="ord${ok ? ' ok' : ''}" data-o="${o}"><span>${city(r.a)} to ${city(r.b)}</span><b>${ok ? '✓ ' : ''}${r.pts}</b></button></li>`; }).join('')}</ul></div>` : ''}`);
+    orderOn();
   }
-  const mini = o => { const a = D.cities[o.a], b = D.cities[o.b]; return `<svg viewBox="0 0 1800 860" aria-hidden="true"><g fill="none" stroke="#c9a56a" stroke-width="12">${D.routes.map(r => `<path d="M${D.cities[r.a].x} ${D.cities[r.a].y}L${D.cities[r.b].x} ${D.cities[r.b].y}"/>`).join('')}</g><g fill="#7d1128">${D.cities.map(c => `<circle cx="${c.x}" cy="${c.y}" r="20"/>`).join('')}</g><g fill="#0d8f8a" stroke="#fff" stroke-width="14"><circle cx="${a.x}" cy="${a.y}" r="58"/><circle cx="${b.x}" cy="${b.y}" r="58"/></g></svg>`; };
+  $('pick').addEventListener('click', e => {
+    const b = e.target.closest('button'); if (!b) return;
+    if (b.dataset.o) return showOrder(b.dataset.o);
+    if (b.dataset.k) { const k = +b.dataset.k; keepSel.has(k) ? keepSel.delete(k) : keepSel.add(k); play(keepSel.has(k) ? 4 : 1); showOrder(k); return keepPanel(); }
+    if (b.id === 'kOk') { const ids = [...keepSel]; keepSel.clear(); act({ type: 'keep', ids }); }
+  });
+  $('pick').addEventListener('pointerover', e => { const b = e.target.closest('[data-k]'); if (b && e.pointerType === 'mouse' && focus !== b.dataset.k) showOrder(b.dataset.k, false); });
+
+  // ---- live scores and building news
+  function track() {
+    const top = Math.max(...V.players.map(p => p.score)) > 96 ? 150 : 100;
+    if ($('track').dataset.top != top) { $('track').dataset.top = top; $('track').innerHTML = `<div class="rail" style="--n:${top}">${Array.from({ length: top / 10 + 1 }, (_, i) => `<span style="left:${i * 1000 / top}%">${i * 10}</span>`).join('')}</div>`; }
+    const rail = $('track').firstChild; $('track').setAttribute('aria-label', 'Road points: ' + V.players.map(p => `${p.name} ${p.score}`).join(', '));
+    rail.querySelectorAll('.pawn').forEach(q => +q.dataset.p >= V.players.length && q.remove());
+    V.players.forEach((p, i) => {
+      let w = rail.querySelector(`[data-p="${i}"]`); if (!w) { w = document.createElement('div'); w.className = 'pawn'; w.dataset.p = i; w.style.background = A.PCOL[i]; rail.append(w); }
+      w.innerHTML = emb(i, 18); w.title = `${p.name}: ${p.score}`;
+      const was = shownScore[i], sc = document.querySelectorAll('#chips .sc')[i];
+      if (was !== undefined && p.score > was && sc && !calm.matches) sc.animate([{ transform: 'scale(1.9)' }, { transform: 'none' }], { duration: 700, easing: 'ease-out' });
+      shownScore[i] = p.score;
+    });
+    let end = -99; const wide = rail.clientWidth; // side by side when scores are close, so no marker hides another
+    V.players.map((p, i) => [p.score, i]).sort((a, b) => a[0] - b[0]).forEach(([s, i]) => { end = Math.max(s * wide / top, end + 25); rail.querySelector(`[data-p="${i}"]`).style.left = end + 'px'; });
+  }
+  function endNews() { clearTimeout(newsTimer); $('news').hidden = true; $('status').hidden = false; }
+  function built(id) {
+    const r = D.routes[id], p = V.owner[id], n = $('news');
+    n.style.background = A.PCOL[p]; n.innerHTML = `${emb(p, 34)}<span><b>${esc(V.players[p].name)}</b> built ${city(r.a)} to ${city(r.b)}</span><strong>+${E.PTS[r.len]}</strong>`; n.hidden = false; $('status').hidden = true;
+    if (!calm.matches) n.animate([{ transform: 'translate(-50%,-30px) scale(.8)', opacity: 0 }, { transform: 'translate(-50%,0)', opacity: 1 }], { duration: 260, easing: 'ease-out' });
+    clearTimeout(newsTimer); newsTimer = setTimeout(endNews, 4500);
+    const off = [r.a, r.b].some(i => { const q = A.T(D.cities[i].x, D.cities[i].y), x = q[0] * cam.k + cam.x, y = q[1] * cam.k + cam.y; return x < 0 || y < 0 || x > box.clientWidth || y > box.clientHeight; });
+    if (off && focus === null && sel === null) look(r.a, r.b);
+  }
+
+  // ---- feedback: opens a filled-in GitHub issue, which Claude can read and work from
+  const ISSUES = 'https://github.com/brandoncomella-afk/qhapaq-nan/issues/new';
+  function feedback() {
+    show('feed', `<h2>Tell Claude what to fix</h2><p>Say what you would change or what went wrong.</p><textarea id="fText" rows="5" maxlength="3000" aria-label="Your feedback" placeholder="For example: the llama count is hard to read"></textarea><label class="check"><input type="checkbox" id="fInfo" checked> Include game details (screen size, turn and scores, no names)</label><p class="err" id="fErr" role="alert"></p><div class="row"><button class="go" id="fSend">Continue on GitHub</button><button class="go alt" id="fCopy">Copy the text</button></div><p class="sub">GitHub opens with your note filled in. Press the green button there to send it. You need a GitHub account, and the note will be public. No account? Copy the text and pass it on.</p><button class="link" data-close>Close</button>`);
+    $('fText').focus();
+  }
+  function details() {
+    const L = ['Screen: ' + innerWidth + ' × ' + innerHeight + (port ? ', upright map' : ', wide map')];
+    if (V) { L.push(`Game: ${mode}, ${V.phase}, ${V.players.length} players, ${V.log.length} log lines`, 'Road points: ' + V.players.map(p => `${p.score} (${p.tiles} stones, ${p.nOrders} orders)`).join(', '), 'Roads built: ' + (Object.entries(V.owner).map(([r, p]) => `${r}→${p + 1}`).join(' ') || 'none')); if (V.last) L.push(`Last move: player ${V.last.p + 1}, ${V.last.type}`); }
+    return L.join('\n');
+  }
+  function sendFeedback(b) {
+    const t = $('fText').value.trim(); if (!t) { $('fErr').textContent = 'Write your feedback first.'; return $('fText').focus(); }
+    const body = t + ($('fInfo').checked ? '\n\n---\nGame details\n' + details() : ''), title = t.split('\n')[0]; $('fErr').textContent = '';
+    if (b.id === 'fCopy') return navigator.clipboard.writeText(body).then(() => b.textContent = 'Copied', () => { $('fErr').textContent = 'Copying is blocked here. Select the text and copy it yourself.'; });
+    const url = `${ISSUES}?labels=feedback&title=${encodeURIComponent(title.length > 70 ? title.slice(0, 67) + '…' : title)}&body=${encodeURIComponent(body)}`;
+    const w = open(url, '_blank'); if (w) w.opener = null; else $('fErr').textContent = 'The browser blocked the new tab. Allow pop-ups here, or copy the text.';
+  }
   function buildList() {
     const L = E.legal(V, me).claim, need = new Set(E.plan(V, me, V.players[me].orders).want);
     show('list', `<h2>Roads you can build now</h2><div class="opts">${L.sort((a, b) => D.routes[b].len - D.routes[a].len).map(i => { const r = D.routes[i]; return `<button class="opt road" data-r="${i}">${r.color < 0 ? '<i style="background:#b5afa4"></i>' : `<i style="background:${A.COL[r.color]}">${icon(r.color, 22)}</i>`}<span>${city(r.a)} to ${city(r.b)}${need.has(i) ? '<small>Helps an order</small>' : ''}</span><b>${E.PTS[r.len]}</b></button>`; }).join('')}</div><button class="link" data-close>Close</button>`);
@@ -295,13 +363,12 @@
   function toMenu() { hide(); clearTimeout(aiTimer); if (net) { net.close(); net = null; } S = V = null; offline = ''; menu(); }
   dlg.addEventListener('click', e => {
     const b = e.target.closest('button'); if (!b) return;
-    if (b.dataset.k) { const k = +b.dataset.k; keepSel.has(k) ? keepSel.delete(k) : keepSel.add(k); play(keepSel.has(k) ? 4 : 1); return keepDlg(); }
-    if (b.id === 'kOk') { const ids = [...keepSel]; keepSel.clear(); hide(); return act({ type: 'keep', ids }); }
+    if (b.id === 'fSend' || b.id === 'fCopy') return sendFeedback(b);
     if (b.id === 'ready') { curtain = false; hide(); return render(); }
     if (b.dataset.r) { hide(); const r = D.routes[b.dataset.r]; look(r.a, r.b); return roadCard(r.id); }
     if (b.id === 'quit') return toMenu();
     if (b.id === 'again') { const ps = S && S.players, was = mode; if (was === 'guest') return toMenu(); hide(); if (was === 'host') { S = E.newGame(ps.map((p, i) => mk(p.name, p.kind, i, p.level)), seed()); return enter(); } S = E.newGame(ps.map((p, i) => mk(p.name, p.kind, i, p.level)), seed()); me = 0; return enter(); }
-    if (b.dataset.close !== undefined) { hide(); if (V && V.phase !== 'over' && (curtain || V.players[me].pending.length)) dialogs(); }
+    if (b.dataset.close !== undefined) { hide(); if (V && V.phase !== 'over' && curtain) dialogs(); }
   });
   function rules() {
     show('rules', `<h2>How to play</h2>
@@ -313,7 +380,7 @@
 <h3>Rope bridges</h3><p>Roads edged with rope cross a gorge. Each one needs at least one llama.</p>
 <h3>Twin roads</h3><p>One player cannot own both. With two players, only one of the pair can be built.</p>
 <h3>Points</h3><table><thead><tr><th scope="row">Stones</th>${[1, 2, 3, 4, 5, 6].map(n => `<td>${n}</td>`).join('')}</tr></thead><tbody><tr><th scope="row">Points</th>${[1, 2, 3, 4, 5, 6].map(n => `<td>${E.PTS[n]}</td>`).join('')}</tr></tbody></table>
-<ul><li>A finished order adds its number. A missed one subtracts it.</li><li>The longest unbroken road earns ${E.LONGEST}. Ties all score.</li><li><b>Four quarters:</b> join Cusco to a city in each quarter of Tawantinsuyu for ${E.QUARTERS}.</li></ul>
+<ul><li>The track above the map counts road points as they are built. Orders and bonuses are added at the end.</li><li>A finished order adds its number. A missed one subtracts it.</li><li>The longest unbroken road earns ${E.LONGEST}. Ties all score.</li><li><b>Four quarters:</b> join Cusco to a city in each quarter of Tawantinsuyu for ${E.QUARTERS}.</li></ul>
 <h3>The end</h3><p>Everyone starts with ${E.TILES} stones. When a player has two or fewer, every player takes one last turn.</p>
 <p class="sub">Places are real, and their positions are shifted to fit the board. Tap any city to read about it. The map, name and artwork are original, and this game is not connected with the makers of Ticket to Ride.</p><button class="go" data-close>Close</button>`);
   }

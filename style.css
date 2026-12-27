@@ -33,7 +33,7 @@ input::placeholder{color:#c99aa0}
 .code{font:900 54px/1 "Londrina Solid",Impact,sans-serif;color:var(--sun);letter-spacing:.12em}
 .people{list-style:none;margin:0;padding:0;display:grid;gap:6px}.people li{display:flex;gap:10px;align-items:center;font-weight:700}.people span{padding:5px;border-radius:50%}
 
-#game{height:100%;display:grid;grid-template:auto minmax(0,1fr) auto/minmax(0,1fr) 268px;grid-template-areas:"top top" "map side" "hand side"}
+#game{height:100%;display:grid;grid-template:auto auto minmax(0,1fr) auto/minmax(0,1fr) 268px;grid-template-areas:"top top" "track side" "map side" "hand side"}
 #game>header{grid-area:top;display:flex;flex-wrap:wrap;background:var(--deep);align-items:center;gap:6px 10px;padding:8px 12px 0}
 #game>header::after{flex:0 0 calc(100% + 24px);margin:2px -12px 0;height:8px}
 #chips{display:flex;gap:8px;flex:1}
@@ -41,10 +41,10 @@ input::placeholder{color:#c99aa0}
 .chip.on{border-color:var(--sun);background:#7b1029}
 .chip .em{grid-row:span 2;background:var(--c);border-radius:4px;padding:6px}
 .chip b{white-space:nowrap;overflow:hidden;text-overflow:ellipsis;line-height:1.15}
-.chip .sc{font:900 26px/1 "Londrina Solid",Impact,sans-serif;color:var(--sun);grid-row:span 2;grid-column:3}
+.chip .sc{font:900 36px/1 "Londrina Solid",Impact,sans-serif;color:var(--sun);grid-row:span 2;grid-column:3}
 .chip small{font-size:13px;line-height:1.2;color:var(--soft);grid-column:2;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
 #tools{display:flex;gap:6px}#tools button{min-height:44px;padding:4px 12px;border-radius:5px;background:var(--red);font-weight:700}#tools button:hover{background:#ab2443}
-#mapbox{grid-area:map;position:relative;background:#2a9db0;overflow:hidden}
+#mapbox{grid-area:map;position:relative;background:#7fb9c4;overflow:hidden}
 #map{position:absolute;inset:0;width:100%;height:100%;touch-action:none;user-select:none;-webkit-user-select:none;cursor:grab}
 #zoom{position:absolute;right:10px;bottom:10px;display:grid;gap:6px}#zoom button{width:44px;height:44px;border-radius:5px;background:var(--deep);font-size:26px;line-height:1}
 #status{position:absolute;top:10px;left:50%;transform:translateX(-50%);max-width:calc(100% - 20px);width:max-content;text-align:center;background:var(--night);padding:6px 16px;border-radius:5px;font-weight:700;pointer-events:none}
@@ -74,11 +74,24 @@ input::placeholder{color:#c99aa0}
 .road.shut,.road.dim{opacity:.32}
 .city text{font-family:"Londrina Solid",Impact,sans-serif;fill:#35110d;stroke:#fff3d4;stroke-width:5;paint-order:stroke;stroke-linejoin:round}
 .ring{fill:none;stroke:#c2003f;stroke-width:7;stroke-dasharray:16 8}
-.owned{filter:none}
+.owned>path{fill:none;stroke-linejoin:round}.owned .edge{stroke:#250a10;stroke-width:37}.owned .rim{stroke:#fff;stroke-width:31}.owned .glow{stroke-width:74;opacity:0;stroke-linecap:round}
+#map .road,#map .city{transition:opacity .2s}
+.focus .road{opacity:.4}.focus .city:not(.hit){opacity:.45}
+.focus .city.hit text{font-size:42px;fill:#fff;stroke:#8f1531;stroke-width:12}
+.disc{fill:#ffcf3f;stroke:#8f1531;stroke-width:8}.beam{fill:none;stroke:#8f1531;stroke-width:8;opacity:0}
+.link2{fill:none;stroke:#8f1531;stroke-width:7;stroke-dasharray:3 17;stroke-linecap:round;opacity:.85}
+#track{grid-area:track;background:var(--night);padding:5px 24px 3px;min-height:50px;overflow:hidden}
+.rail{position:relative;height:42px;background:repeating-linear-gradient(90deg,#7b1029 0 calc(100%/var(--n) - 1px),#3b0715 calc(100%/var(--n) - 1px) calc(100%/var(--n))) 0 0/100% 24px no-repeat}
+.rail>span{position:absolute;bottom:0;transform:translateX(-50%);font-size:13px;font-weight:700;line-height:16px;color:var(--soft)}
+.pawn{position:absolute;top:-1px;height:26px;display:flex;align-items:center;gap:3px;padding:2px;margin-left:-13px;border-radius:5px;border:2px solid #fff;color:#fff;transition:left .9s cubic-bezier(.3,.8,.3,1)}
+#news{position:absolute;z-index:2;top:8px;left:50%;transform:translate(-50%,0);display:flex;align-items:center;gap:12px;width:max-content;max-width:calc(100% - 20px);padding:8px 16px 8px 12px;border:3px solid #fff;border-radius:6px;color:#fff;font-size:20px;line-height:1.15;box-shadow:0 6px 22px #0007;pointer-events:none}#news strong{font:900 36px/1 "Londrina Solid",Impact,sans-serif}
+#pick{grid-area:side;background:var(--paper);color:var(--brown);padding:16px 14px;overflow:auto;border-left:6px solid var(--sun)}#pick h2{font-size:28px;color:var(--red)}#pick h3{font-size:20px;color:var(--red);margin:20px 0 8px}#pick p{margin-top:6px;font-size:16px}#pick ul{list-style:none;margin:0;padding:0;display:grid;gap:6px}#pick .go{width:100%}
+#pick .opt{grid-template-columns:28px minmax(0,1fr) auto;gap:10px;padding:10px;font-size:18px}#pick .opt i{width:28px;height:28px;border-radius:4px;border:2px solid var(--brown);background:#fff;font-style:normal;display:grid;place-items:center}#pick .opt b{font-size:28px}#pick .ord{background:#f3dcb4}#pick .ord.ok{background:var(--sea)}
+.ord.on,.opt.on{outline:4px solid var(--sun);outline-offset:0}#pick .ord.on,#pick .opt.on{outline-color:var(--red)}
+.foot{display:flex;gap:20px}textarea{width:100%;margin-top:12px;padding:10px 12px;font:inherit;color:var(--brown);background:#fff;border:2px solid #b9576a;border-radius:5px;resize:vertical}textarea::placeholder{color:#7a5a52}.check{display:flex;gap:10px;align-items:center;min-height:44px}.check input{width:22px;height:22px;flex:none;accent-color:var(--red)}dialog .err{color:#a3001f}dialog.feed .row{flex-wrap:wrap}
 @media(prefers-reduced-motion:no-preference){
+.fresh .glow{animation:glow 1s ease-in-out 5}@keyframes glow{50%{opacity:.75}}.beam{animation:beam 1.4s ease-out infinite}@keyframes beam{from{r:46px;opacity:.9}to{r:92px;opacity:0}}
 .fresh .pop{animation:pop .4s backwards cubic-bezier(.3,1.6,.5,1)}@keyframes pop{from{transform:scale(0)}}
-.waves{animation:sway 5s ease-in-out infinite alternate}@keyframes sway{to{transform:translateX(16px)}}
-.bob{animation:bob 4s ease-in-out infinite alternate}@keyframes bob{to{transform:translateY(7px)}}
 .spin{animation:spin 160s linear infinite}@keyframes spin{to{transform:rotate(360deg)}}
 .glide{animation:glide 14s ease-in-out infinite alternate}@keyframes glide{to{transform:translate(90px,-34px)}}}
 
@@ -98,16 +111,17 @@ dialog .em{display:grid;place-items:center;width:34px;height:34px;border-radius:
 dialog tfoot th{text-align:left;padding:8px 0}dialog tfoot tr{border-top:3px solid var(--red)}dialog tfoot td{font:900 32px/1.2 "Londrina Solid",Impact,sans-serif;color:var(--red)}
 
 @media(max-width:900px),(max-aspect-ratio:1/1){
-#game{grid-template:auto minmax(0,1fr) auto auto/minmax(0,1fr);grid-template-areas:"top" "map" "side" "hand"}
+#game{grid-template:auto auto minmax(0,1fr) auto auto/minmax(0,1fr);grid-template-areas:"top" "track" "map" "side" "hand"}
 #side{padding:8px 10px;gap:8px;overflow:visible}#side h2{display:none}
 .stalls{grid-template-columns:repeat(6,minmax(0,1fr));gap:6px}.gc{height:66px;font-size:13px}.gc .ic{width:28px;height:28px}
 .acts{grid-template-columns:repeat(auto-fit,minmax(0,1fr));grid-auto-flow:column;margin-top:8px}
 #orders ul{display:flex;overflow-x:auto;padding-bottom:2px}#orders li{flex:none}.ord{padding:4px 10px;white-space:nowrap}.q{display:none}
+#zoom.off{display:none}#pick{padding:10px 12px;border-left:0;border-top:5px solid var(--sun);max-height:46vh}#pick .mine{display:none}#pick h2{font-size:24px}#pick p{font-size:15px;margin-top:2px}#pick .opts{margin-top:8px;gap:6px}#pick .opt{padding:5px 10px;font-size:17px}#pick .go{margin-top:8px;min-height:46px}
 #hand{min-height:80px;padding:12px 10px 8px;gap:6px}.stack{height:62px;font-size:13px}.stack .ic{width:28px;height:28px}.stack b{font-size:19px;line-height:23px;min-width:24px;padding:0 5px}
 }
 @media(max-width:560px){
 #game>header{padding:6px 8px 0;gap:4px}#chips{flex:1 0 100%;gap:4px}.chip{flex:1 1 0;padding:3px 5px 3px 3px;column-gap:4px}.chip .em{padding:3px}.chip .em .ic{width:18px;height:18px}.chip b{font-size:14px}.chip small span+span{display:none}
-.chip .sc{font-size:20px}#tools{width:100%}#tools button{flex:1;min-height:36px;font-size:15px}
+.chip .sc{font-size:26px}#track{padding:4px 26px 2px 20px}.rail>span:nth-child(even){display:none}#news{font-size:16px;padding:5px 10px;gap:8px}#tools{width:100%}#tools button{flex:1;min-height:36px;font-size:15px}
 .gc span,.stack span{font-size:13px;letter-spacing:-.02em}#start h1{font-size:46px}#start{margin-inline:auto}
 .stack span{display:none}.stack{height:50px}.opt{grid-template-columns:86px minmax(0,1fr) auto;font-size:17px;gap:10px}.opt svg:not(.ic){width:86px;height:41px}
 dialog{padding:18px 16px}dialog::before{margin:-18px -16px 14px}dialog table{font-size:15px}
