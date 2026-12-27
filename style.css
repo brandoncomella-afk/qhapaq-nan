@@ -38,6 +38,7 @@ input::placeholder{color:#c99aa0}
 #game>header::after{flex:0 0 calc(100% + 24px);margin:2px -12px 0;height:8px}
 #chips{display:flex;gap:8px;flex:1}
 .chip{display:grid;grid-template-columns:auto minmax(0,1fr) auto;align-items:center;column-gap:8px;background:var(--night);border-radius:5px;padding:4px 10px 4px 5px;flex:0 1 270px;border:2px solid transparent}
+.chip{text-align:left;cursor:pointer}.chip.lit{outline:3px solid #fff;outline-offset:0}.pawn{cursor:pointer}
 .chip.on{border-color:var(--sun);background:#7b1029}
 .chip .em{grid-row:span 2;background:var(--c);border-radius:4px;padding:6px}
 .chip b{white-space:nowrap;overflow:hidden;text-overflow:ellipsis;line-height:1.15}
@@ -80,6 +81,7 @@ input::placeholder{color:#c99aa0}
 .focus .city.hit text{font-size:42px;fill:#fff;stroke:#8f1531;stroke-width:12}
 .disc{fill:#ffcf3f;stroke:#8f1531;stroke-width:8}.beam{fill:none;stroke:#8f1531;stroke-width:8;opacity:0}
 .link2{fill:none;stroke:#8f1531;stroke-width:7;stroke-dasharray:3 17;stroke-linecap:round;opacity:.85}
+.who .road{opacity:.18}.who .owned:not(.theirs){opacity:.16}.who .city:not(.theirs){opacity:.35}.who #marks{display:none}.who .theirs .edge{stroke-width:47}.who .theirs .rim{stroke:#ffcf3f;stroke-width:39}.owned{transition:opacity .2s}
 #track{grid-area:track;background:var(--night);padding:5px 24px 3px;min-height:50px;overflow:hidden}
 .rail{position:relative;height:42px;background:repeating-linear-gradient(90deg,#7b1029 0 calc(100%/var(--n) - 1px),#3b0715 calc(100%/var(--n) - 1px) calc(100%/var(--n))) 0 0/100% 24px no-repeat}
 .rail>span{position:absolute;bottom:0;transform:translateX(-50%);font-size:13px;font-weight:700;line-height:16px;color:var(--soft)}

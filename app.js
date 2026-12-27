@@ -12,7 +12,7 @@
 
   let mode = 'solo', S = null, V = null, me = 0, net = null, room = '', seats = [], myToken = store.get('token');
   if (!myToken) { myToken = Array.from(crypto.getRandomValues(new Uint32Array(3)), n => n.toString(36)).join(''); store.set('token', myToken); }
-  let curtain = false, sel = null, hot = null, prevHand = null, aiTimer = 0, lastLog = '', shownOwned = {}, keepSel = new Set(), overSeen = false, noteTimer = 0, newsTimer = 0, offline = '', known = null, focus = null, shownScore = [];
+  let curtain = false, sel = null, hot = null, prevHand = null, aiTimer = 0, lastLog = '', shownOwned = {}, keepSel = new Set(), overSeen = false, noteTimer = 0, newsTimer = 0, offline = '', known = null, focus = null, shownScore = [], who = null, pinned = null, whoBack = null;
   const cfg = Object.assign({ tab: 'solo', name: 'You', rivals: 2, level: 'normal', count: 2, names: ['Player 1', 'Player 2', 'Player 3', 'Player 4'], fill: 0, sound: true }, store.get('cfg') || {});
   const saveCfg = () => store.set('cfg', cfg);
   const BOTS = ['Mayta', 'Chaska', 'Illari'];
@@ -127,7 +127,7 @@
   // ---- game loop
   const humanTurn = () => { let p = S.players.findIndex(q => q.kind === 'human' && q.pending.length); return p >= 0 ? p : S.turn; };
   function enter() {
-    $('menu').hidden = true; $('game').hidden = false; shownOwned = {}; prevHand = null; overSeen = false; lastLog = ''; sel = hot = null; keepSel.clear(); curtain = false; offline = ''; known = null; focus = null; shownScore = []; endNews(); $('card').hidden = true;
+    $('menu').hidden = true; $('game').hidden = false; shownOwned = {}; prevHand = null; overSeen = false; lastLog = ''; sel = hot = null; keepSel.clear(); curtain = false; offline = ''; known = null; focus = null; who = pinned = whoBack = null; shownScore = []; endNews(); $('card').hidden = true;
     if (mode === 'hot') { me = humanTurn(); if (S.players[me].kind !== 'human') me = S.players.findIndex(q => q.kind === 'human'); curtain = S.phase !== 'over'; }
     board(true); mode === 'guest' ? render() : changed(true);
   }
@@ -201,7 +201,7 @@
   }
   let over = null, back = null; // back: the view to return to after looking at an order
   function hover(p) { const n = near(p), id = n && n.r !== undefined ? n.r : null; map.style.cursor = n ? 'pointer' : 'grab'; if (id === over) return; if (over !== null) $('r' + over)?.classList.remove('over'); over = id; if (id !== null) $('r' + id).classList.add('over'); }
-  function tap(p) { const n = near(p); if (!n) { closeCard(); return; } n.c !== undefined ? cityCard(n.c) : roadCard(n.r); }
+  function tap(p) { if (pinned !== null) pin(null); const n = near(p); if (!n) { closeCard(); return; } n.c !== undefined ? cityCard(n.c) : roadCard(n.r); }
   function closeCard() { if (focus !== null && back && cam) { Object.assign(cam, back); clamp(); } back = null; sel = null; focus = null; orderOn(); $('card').hidden = true; marks(); }
   function cityCard(i) { sel = null; focus = null; orderOn(); const c = D.cities[i], q = { Chinchay: 'Chinchaysuyu, the northern quarter', Anti: 'Antisuyu, the eastern quarter', Kunti: 'Kuntisuyu, the southwestern quarter', Qulla: 'Qullasuyu, the southern quarter', Cusco: 'Centre of the four quarters' }[c.suyu]; html($('card'), `<h3>${c.name}</h3><p>${c.note}</p><p class="sub">${q}</p><button data-x>Close</button>`); $('card').hidden = false; marks([i]); }
   function roadCard(id) {
@@ -245,13 +245,13 @@
   }
   function render() {
     if (!V) return; const pl = V.players[me], L = curtain ? { draw: false, claim: [], orders: false } : E.legal(V, me), my = V.phase === 'play' && V.turn === me && !curtain && !offline;
-    html($('chips'), V.players.map((p, i) => `<div class="chip${V.turn === i && V.phase === 'play' ? ' on' : ''}" style="--c:${A.PCOL[i]}"><span class="em">${emb(i, 26)}</span><b>${esc(p.name)}</b><span class="sc" title="Points from roads">${p.score}</span><small><span title="Stones left">${plural(p.tiles, 'stone')}</span> <span>${plural(p.cards, 'card')}</span> <span>${plural(p.nOrders, 'order')}</span></small></div>`).join(''));
+    html($('chips'), V.players.map((p, i) => `<button class="chip${V.turn === i && V.phase === 'play' ? ' on' : ''}" id="p${i}" data-p="${i}" title="Show the roads ${esc(p.name)} built" style="--c:${A.PCOL[i]}"><span class="em">${emb(i, 26)}</span><b>${esc(p.name)}</b><span class="sc" title="Points from roads">${p.score}</span><small><span title="Stones left">${plural(p.tiles, 'stone')}</span> <span>${plural(p.cards, 'card')}</span> <span>${plural(p.nOrders, 'order')}</span></small></button>`).join(''));
     html($('tools'), `<button id="tRules">Rules</button><button id="tSound" aria-pressed="${cfg.sound}">Sound ${cfg.sound ? 'on' : 'off'}</button><button id="tFeed">Feedback</button><button id="tMenu">Menu</button>`);
     track();
     // roads
     const lg = map.querySelector('#built'); const news = known ? Object.keys(V.owner).filter(i => !known.has(i)) : []; known = new Set(Object.keys(V.owner));
     if (lg) for (const id in V.owner) if (shownOwned[id] === undefined) { const t = document.createElementNS('http://www.w3.org/2000/svg', 'g'); const fresh = news.includes(id); t.innerHTML = A.builtRoad(id, V.owner[id], fresh); lg.append(t.firstChild); shownOwned[id] = 1; }
-    news.forEach(built);
+    news.forEach(built); lit();
     const can = new Set(my ? L.claim : []);
     D.routes.forEach(r => { const g = $('r' + r.id); if (!g) return; const own = V.owner[r.id] !== undefined; g.classList.toggle('can', can.has(r.id)); g.classList.toggle('shut', !own && !E.isOpen(V, r.id)); g.classList.toggle('dim', hot !== null && !own && r.color !== hot && r.color >= 0); });
     // market
@@ -305,6 +305,29 @@
     if (b.id === 'kOk') { const ids = [...keepSel]; keepSel.clear(); act({ type: 'keep', ids }); }
   });
   $('pick').addEventListener('pointerover', e => { const b = e.target.closest('[data-k]'); if (b && e.pointerType === 'mouse' && focus !== b.dataset.k) showOrder(b.dataset.k, false); });
+
+  // ---- one player's roads: point at a name or score marker, or tap it to keep them lit
+  function lit() {
+    const on = who !== null, ends = new Set(); map.classList.toggle('who', on);
+    for (const id in V.owner) { const m = on && V.owner[id] === who; $('b' + id)?.classList.toggle('theirs', m); if (m) { ends.add(D.routes[id].a); ends.add(D.routes[id].b); } }
+    D.cities.forEach((_, i) => $('c' + i)?.classList.toggle('theirs', ends.has(i)));
+    document.querySelectorAll('#chips .chip').forEach(c => { c.classList.toggle('lit', +c.dataset.p === who); c.setAttribute('aria-pressed', +c.dataset.p === pinned); });
+    return ends;
+  }
+  function pin(p) {
+    pinned = who = p; const ends = [...lit()].map(i => A.T(D.cities[i].x, D.cities[i].y));
+    if (whoBack) { Object.assign(cam, whoBack); whoBack = null; clamp(); }
+    const out = ends.some(q => { const x = q[0] * cam.k + cam.x, y = q[1] * cam.k + cam.y; return x < 20 || y < 20 || x > box.clientWidth - 20 || y > box.clientHeight - 20; });
+    if (!out) return;
+    whoBack = { k: cam.k, x: cam.x, y: cam.y }; // bring all of their roads into view, and come back afterwards
+    const xs = ends.map(q => q[0]), ys = ends.map(q => q[1]), x0 = Math.min(...xs), x1 = Math.max(...xs), y0 = Math.min(...ys), y1 = Math.max(...ys);
+    cam.moved = true; cam.k = Math.max(cam.fit, Math.min(cam.k, (box.clientWidth - 90) / (x1 - x0 + 1), (box.clientHeight - 90) / (y1 - y0 + 1))); cam.x = box.clientWidth / 2 - (x0 + x1) / 2 * cam.k; cam.y = box.clientHeight / 2 - (y0 + y1) / 2 * cam.k; clamp();
+  }
+  for (const el of [$('chips'), $('track')]) {
+    el.addEventListener('pointerover', e => { if (e.pointerType !== 'mouse') return; const c = e.target.closest('[data-p]'), p = c ? +c.dataset.p : pinned; if (p !== who) { who = p; lit(); } });
+    el.addEventListener('pointerleave', () => { if (V && who !== pinned) { who = pinned; lit(); } });
+    el.addEventListener('click', e => { const c = e.target.closest('[data-p]'); if (c) pin(pinned === +c.dataset.p ? null : +c.dataset.p); });
+  }
 
   // ---- live scores and building news
   function track() {
@@ -377,6 +400,7 @@
 <ul><li><b>Draw goods.</b> Take two cards from the market or the deck. A llama from the market counts as both.</li>
 <li><b>Build a road.</b> Tap a road on the map and pay one card per stone, all of its colour. Pale grey roads take any one good. Llamas stand in for anything.</li>
 <li><b>Ask for orders.</b> Look at three new orders and keep at least one.</li></ul>
+<p>Point at a player’s name, or tap it, to light up every road they have built.</p>
 <h3>Rope bridges</h3><p>Roads edged with rope cross a gorge. Each one needs at least one llama.</p>
 <h3>Twin roads</h3><p>One player cannot own both. With two players, only one of the pair can be built.</p>
 <h3>Points</h3><table><thead><tr><th scope="row">Stones</th>${[1, 2, 3, 4, 5, 6].map(n => `<td>${n}</td>`).join('')}</tr></thead><tbody><tr><th scope="row">Points</th>${[1, 2, 3, 4, 5, 6].map(n => `<td>${E.PTS[n]}</td>`).join('')}</tr></tbody></table>
