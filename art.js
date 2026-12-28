@@ -1,6 +1,7 @@
-// Drawing shared by both games: roads, cities and glyphs. Each game's own art is in its theme.js.
+// Drawing shared by every empire: roads, cities and glyphs. Each game's own art is in its theme.js.
 (function (g) {
-  const D = QN.D, W = D.W, H = D.H, TH = QN_THEME, { COL, INK, PCOL, G, EMB } = TH;
+  g.QN_ART = function (QN, TH) {
+  const D = QN.D, W = D.W, H = D.H, { COL, INK, PCOL, G, EMB } = TH;
   const glyph = (c, ink = INK[c], bg = COL[c]) => `<path d="${G[c].d}" fill="${ink}"/><path d="${G[c].l}" fill="none" stroke="${bg}" stroke-width="1.100" stroke-linecap="round"/>`;
   const emblem = (i, color = '#fff') => `<g fill="${color}" style="color:${color}">${EMB[i]}</g>`;
 
@@ -38,7 +39,7 @@
   function board(isPortrait) {
     portrait = isPortrait; sd = 11; let s = '';
     const bw = portrait ? H : W, bh = portrait ? W : H;
-    s += TH.land({ T, R, f1, clear, yAt, smooth, peak, W, H, bw, bh, portrait });
+    s += TH.land({ T, R, f1, clear, yAt, smooth, peak, W, H, D, bw, bh, portrait });
     const fs = portrait ? 27 : TH.labelSize;
     // roads
     s += '<g id="roads">' + D.routes.map(r => {
@@ -62,5 +63,6 @@
     return `<g class="owned${fresh ? ' fresh' : ''}" id="b${id}"><path class="glow" d="${line}" stroke="${PCOL[p]}"/><path class="edge" d="${line}"/><path class="rim" d="${line}"/><path d="${line}" stroke="${PCOL[p]}" stroke-width="23" fill="none" stroke-linejoin="round"/>` + cs.map((c, k) => `<g transform="translate(${c[0]} ${c[1]})"><g class="pop" style="animation-delay:${k * 110}ms">${emblem(p)}</g></g>`).join('') + '</g>';
   }
 
-  g.ART = { COL, INK, PCOL, glyph, emblem, board, builtRoad, cells, vista: () => TH.vista({ peak, f1 }), T, f1 };
+  return { COL, INK, PCOL, glyph, emblem, board, builtRoad, cells, vista: (t = TH) => t.vista({ peak, f1 }), T, f1 };
+  };
 })(window);

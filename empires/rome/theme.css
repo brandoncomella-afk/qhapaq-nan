@@ -1,0 +1,10 @@
+/* Bronze-green, marble and cinnabar. Layout comes from ../../style.css. */
+[data-empire=rome]{--dull:#7d8a80;--disp:"Cinzel",Constantia,"Palatino Linotype",serif;--red:#1f5148;--deep:#143a34;--night:#0c2723;--sun:#f0c24b;--sea:#dc5a35;--seaink:#2b0a02;--seahov:#f07a55;--ink:#fbf7ec;--soft:#c3d8cd;--paper:#fbf6ea;--brown:#2a2320;--lit:#2d6b5f;--hov:#2d6b5f;--off:#173f38;--offink:#9dbdb2;--line:#5f9488;--mark:#b8371f;--water:#a9c7cf;
+--weave:url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 28 12'%3E%3Crect width='28' height='12' fill='%23fbf6ea'/%3E%3Cpath d='M0 10H4V2H20V8H12V5H16M20 8M4 10H28M24 10V2H28M0 2H1' fill='none' stroke='%23143a34' stroke-width='2'/%3E%3C/svg%3E") 0 0/auto 100% repeat-x}
+[data-empire=rome] h1,[data-empire=rome] h2,[data-empire=rome] h3{font-weight:800;letter-spacing:0}
+[data-empire=rome] #start h1{font-size:44px}[data-empire=rome] #side h2{font-size:20px}[data-empire=rome] #pick h2{font-size:21px}[data-empire=rome] #pick h3{font-size:17px}[data-empire=rome] #card h3{font-size:21px}[data-empire=rome] dialog h2{font-size:27px;color:var(--mark)}[data-empire=rome] dialog h3{font-size:19px;color:var(--mark)}[data-empire=rome] dialog tfoot td{font-size:27px;color:var(--mark)}
+[data-empire=rome] .city text{fill:#2a2320;stroke:#fbf6ea;font-weight:800}
+[data-empire=rome] .chip .sc{font-size:30px}[data-empire=rome] .ord b{font-weight:800;font-size:20px}[data-empire=rome] .stack b{font-weight:800;font-size:19px}[data-empire=rome] .pay b{font-size:19px}[data-empire=rome] #pick .opt b{font-size:24px}[data-empire=rome] .opt b{font-size:28px}[data-empire=rome] #news strong{font-size:30px}[data-empire=rome] .code{font-size:44px}
+[data-empire=rome] .gc,[data-empire=rome] .stack{font-size:14px}[data-empire=rome] .opt{background:#ebe1cb}[data-empire=rome] #pick .ord{background:#ebe1cb}
+@media(max-width:560px){[data-empire=rome] #start h1{font-size:34px}[data-empire=rome] .chip .sc{font-size:21px}}
+[data-empire=rome] .road.can .stone{stroke:#00c2a8}

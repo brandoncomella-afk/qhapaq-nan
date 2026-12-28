@@ -21,7 +21,7 @@
     '<path d="M4-9A9.500 9.500 0 1 0 4 9A7.500 7.500 0 1 1 4-9Z"/>',
     '<path d="M-3-9H3V-6H6V-3H9V3H6V6H3V9H-3V6H-6V3H-9V-3H-6V-6H-3Z"/>',
     '<path d="M-10 5L-5-5L0 5L5-5L10 3" fill="none" stroke="currentColor" stroke-width="4" stroke-linejoin="round" stroke-linecap="round"/>'];
-  const sy = y => 70 + (y - 115) * 1.34, high = P => P.map(p => [p[0], sy(p[1])]); // same stretch as dev/make_map.cjs
+  const sy = y => 70 + (y - 115) * 1.34, high = P => P.map(p => [p[0], sy(p[1])]); // same stretch as dev/make_inca.cjs
   const COAST = high([[-900, 640], [-60, 650], [80, 660], [185, 700], [300, 738], [400, 712], [520, 752], [655, 720], [785, 710], [890, 758], [1015, 730], [1130, 728], [1235, 684], [1330, 712], [1450, 745], [1555, 664], [1660, 692], [1735, 645], [1870, 690], [2700, 700]]);
   const FOREST = high([[-900, 270], [-60, 280], [120, 270], [290, 250], [420, 165], [560, 210], [700, 185], [800, 165], [930, 195], [1090, 175], [1240, 165], [1400, 120], [1520, 90], [1640, 200], [1870, 215], [2700, 230]]);
   const band = (T, smooth, P, edge) => { const Q = P.map(p => T(...p)); return smooth(Q) + `L${T(2700, edge)}L${T(-900, edge)}Z`; };
@@ -43,8 +43,8 @@
     const mt = (x, y, s, k) => peak(x, y, s, k);
     let ter = ''; for (let i = 0; i < 7; i++) ter += `<path d="M${-20 + i * 26} ${706 + i * 28}C${200 + i * 20} ${650 + i * 33} ${420 + i * 10} ${668 + i * 32} ${640 - i * 16} ${742 + i * 26}L${640 - i * 16} ${756 + i * 26}C${420 + i * 10} ${684 + i * 32} ${200 + i * 20} ${666 + i * 33} ${-20 + i * 26} ${722 + i * 28}Z" fill="${i % 2 ? '#5b8f3c' : '#79a944'}"/><path d="M${-20 + i * 26} ${722 + i * 28}C${200 + i * 20} ${666 + i * 33} ${420 + i * 10} ${684 + i * 32} ${640 - i * 16} ${756 + i * 26}l0 9C${420 + i * 10} ${695 + i * 32} ${200 + i * 20} ${677 + i * 33} ${-20 + i * 26} ${733 + i * 28}Z" fill="#8a6b4a"/>`;
     const llama = (x, y, s, c, b) => `<g transform="translate(${x} ${y}) scale(${s})"><ellipse cy="10" rx="10" ry="1.600" fill="#5b2a1a" opacity=".35"/><path d="${G[8].d}" fill="${c}"/><path d="M-.5-1.200H5V2.800H-.5Z" fill="${b}"/><path d="M1-1.200V2.800M3.200-1.200V2.800" stroke="#ffcf3f" stroke-width=".8"/><path d="M-4-10.500L-3.600-12M-3-9L-2.400-11.500" stroke="${c}" stroke-width="1.200"/></g>`;
-    return `<svg viewBox="0 0 1600 1000" preserveAspectRatio="xMidYMax slice" aria-hidden="true"><defs><linearGradient id="sky" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#c2203a"/><stop offset=".55" stop-color="#f2843c"/><stop offset="1" stop-color="#ffd772"/></linearGradient></defs>
-<rect width="1600" height="1000" fill="url(#sky)"/><g transform="translate(1110 360)"><g class="spin">${Array.from({ length: 24 }, (_, i) => `<path d="M-16-150L0-${i % 2 ? 196 : 236}L16-150Z" fill="${i % 2 ? '#ffb52e' : '#ffd84f'}" transform="rotate(${i * 15})"/>`).join('')}</g><circle r="150" fill="#ffd84f"/><circle r="132" fill="none" stroke="#e88a1a" stroke-width="7"/><path d="M-72-30H-26V-12H-72ZM26-30H72V-12H26ZM-12-20V34H-24V48H24V34H12V-20ZM-52 74H52V88H-52Z" fill="#a83a12"/></g>
+    return `<svg viewBox="0 0 1600 1000" preserveAspectRatio="xMidYMax slice" aria-hidden="true"><defs><linearGradient id="sky-inca" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#c2203a"/><stop offset=".55" stop-color="#f2843c"/><stop offset="1" stop-color="#ffd772"/></linearGradient></defs>
+<rect width="1600" height="1000" fill="url(#sky-inca)"/><g transform="translate(1110 360)"><g class="spin">${Array.from({ length: 24 }, (_, i) => `<path d="M-16-150L0-${i % 2 ? 196 : 236}L16-150Z" fill="${i % 2 ? '#ffb52e' : '#ffd84f'}" transform="rotate(${i * 15})"/>`).join('')}</g><circle r="150" fill="#ffd84f"/><circle r="132" fill="none" stroke="#e88a1a" stroke-width="7"/><path d="M-72-30H-26V-12H-72ZM26-30H72V-12H26ZM-12-20V34H-24V48H24V34H12V-20ZM-52 74H52V88H-52Z" fill="#a83a12"/></g>
 <g opacity=".6">${mt(140, 640, 210, 2)}${mt(520, 650, 250, 5)}${mt(1420, 640, 230, 2)}</g>${mt(300, 760, 290, 1)}${mt(760, 740, 230, 0)}${mt(1330, 770, 320, 4)}${mt(1010, 760, 190, 1)}
 <path d="M-20 720C300 640 520 720 800 740C1100 700 1300 690 1620 740V1010H-20Z" fill="#8fae4a"/>${ter}<path d="M700 780C900 730 1300 740 1620 800V1010H560Z" fill="#6c9a3e"/>
 <path d="M880 1010C940 930 1270 930 1240 870C1220 830 1010 850 1000 812C994 790 1070 770 1120 752L1132 758C1100 778 1040 794 1046 808C1070 838 1330 816 1350 868C1366 924 1150 950 1160 1010Z" fill="#e8d3a0"/><path d="M880 1010C940 930 1270 930 1240 870C1220 830 1010 850 1000 812M1160 1010C1150 950 1366 924 1350 868C1330 816 1070 838 1046 808" fill="none" stroke="#8a6b4a" stroke-width="7" stroke-dasharray="20 5"/>
@@ -52,7 +52,7 @@ ${llama(1215, 842, 4.400, '#fff4e0', '#c2203a')}${llama(1130, 905, 6.200, '#b57a
 <g class="glide"><path d="M520 250C560 220 600 236 624 254C650 230 700 214 744 242C700 240 668 256 640 274L624 292L610 274C584 254 556 246 520 250Z" fill="#2d1218"/><path d="M616 262L624 254L632 262L624 268Z" fill="#fff"/></g></svg>`;
   }
   const TH = {
-    id: 'inca', store: 'qn.', room: 'qhapaqnan-v1-', rotate: true, tiles: 38, labelSize: 24,
+    id: 'inca', name: 'Inca', thumb: '780 130 720 480', title: 'Qhapaq Ñan', lead: 'Build the great road of the Inca, from Quito to Mapocho.', store: 'qn.', rotate: true, piece: 'stone', tiles: 38, labelSize: 24,
     goods: ['Maize', 'Coca', 'Chili', 'Potato', 'Salt', 'Feathers', 'Shell', 'Wool', 'Llama'], wild: 'llama', wilds: 'llamas',
     hub: 'Cusco', regions: ['Chinchay', 'Anti', 'Kunti', 'Qulla'], bots: ['Mayta', 'Chaska', 'Illari'],
     regionNote: { Chinchay: 'Chinchaysuyu, the northern quarter', Anti: 'Antisuyu, the eastern quarter', Kunti: 'Kuntisuyu, the southwestern quarter', Qulla: 'Qullasuyu, the southern quarter', Cusco: 'Centre of the four quarters' },
@@ -65,5 +65,5 @@ ${llama(1215, 842, 4.400, '#fff4e0', '#c2203a')}${llama(1130, 905, 6.200, '#b57a
     cityIcon: '<path d="M-3-9H3V-6H6V-3H9V3H6V6H3V9H-3V6H-6V3H-9V-3H-6V-6H-3Z" transform="scale(1.750)" fill="#fff6df" stroke="#3a130c" stroke-width="1.700"/><circle r="5" fill="#c2203a"/>',
     toll: w => `<path d="M${-w / 2}-15Q0-11 ${w / 2}-15M${-w / 2} 15Q0 11 ${w / 2} 15" fill="none" stroke="#5a3412" stroke-width="2.500"/>`
   };
-  if (typeof module !== 'undefined') module.exports = TH; else g.QN_THEME = TH;
+  if (typeof module !== 'undefined') module.exports = TH; else (g.QN_THEMES = g.QN_THEMES || {})[TH.id] = TH;
 })(typeof self !== 'undefined' ? self : this);

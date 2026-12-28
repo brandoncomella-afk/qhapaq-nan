@@ -1,0 +1,10 @@
+/* Sky blue, felt white and gold. Layout comes from ../../style.css. */
+[data-empire=mongol]{--dull:#7c8698;--disp:"Rakkas",Constantia,Georgia,serif;--red:#1f4f8a;--deep:#153763;--night:#0d2443;--sun:#ffc83d;--sea:#d9502f;--seaink:#2b0a02;--seahov:#f0714d;--ink:#fffaf0;--soft:#c2d6ee;--paper:#fcf8ec;--brown:#1d2a44;--lit:#2b65ab;--hov:#2b65ab;--off:#173f70;--offink:#9db8d8;--line:#6592c8;--mark:#b5371c;--water:#a5c8dc;
+--weave:url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 28 12'%3E%3Crect width='28' height='12' fill='%23c8452f'/%3E%3Cpath d='M0 9C4 9 4 3 8 3S12 9 14 9S16 3 20 3S24 9 28 9' fill='none' stroke='%23ffc83d' stroke-width='2.400'/%3E%3C/svg%3E") 0 0/auto 100% repeat-x}
+[data-empire=mongol] h1,[data-empire=mongol] h2,[data-empire=mongol] h3{font-weight:400;letter-spacing:0}
+[data-empire=mongol] #start h1{font-size:64px;line-height:.95}[data-empire=mongol] #side h2{font-size:20px}[data-empire=mongol] #pick h2{font-size:21px}[data-empire=mongol] #pick h3{font-size:17px}[data-empire=mongol] #card h3{font-size:21px}[data-empire=mongol] dialog h2{font-size:27px;color:var(--mark)}[data-empire=mongol] dialog h3{font-size:19px;color:var(--mark)}[data-empire=mongol] dialog tfoot td{font-size:27px;color:var(--mark)}
+[data-empire=mongol] .city text{fill:#1d2a44;stroke:#fcf8ec;font-family:"Alegreya Sans",sans-serif;font-weight:800}
+[data-empire=mongol] .chip .sc{font-size:30px}[data-empire=mongol] .ord b{font-weight:400;font-size:20px}[data-empire=mongol] .stack b{font-weight:400;font-size:19px}[data-empire=mongol] .pay b{font-size:19px}[data-empire=mongol] #pick .opt b{font-size:24px}[data-empire=mongol] .opt b{font-size:28px}[data-empire=mongol] #news strong{font-size:30px}[data-empire=mongol] .code{font-size:44px}
+[data-empire=mongol] .gc,[data-empire=mongol] .stack{font-size:14px}[data-empire=mongol] .opt{background:#e9e3cf}[data-empire=mongol] #pick .ord{background:#e9e3cf}
+@media(max-width:560px){[data-empire=mongol] #start h1{font-size:34px}[data-empire=mongol] .chip .sc{font-size:21px}}
+[data-empire=mongol] .road.can .stone{stroke:#e0245e}

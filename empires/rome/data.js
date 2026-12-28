@@ -175,4 +175,4 @@
 {"id":45,"a":10,"b":35,"pts":10},
 {"id":46,"a":35,"b":29,"pts":16},
 {"id":47,"a":11,"b":31,"pts":21}]};
-if(typeof module!=="undefined")module.exports=D;else g.QN_DATA=D})(typeof self!=="undefined"?self:this);
+if(typeof module!=="undefined")module.exports=D;else (g.QN_DATA=g.QN_DATA||{}).rome=D})(typeof self!=="undefined"?self:this);

@@ -24,8 +24,8 @@
   ];
 
   // The land is a real coastline (D.land), kept quiet so the roads stand out.
-  function land({ T, peak, W, H }) {
-    const D = (g.QN && g.QN.D) || g.QN_DATA, [x, y] = T(60, 880);
+  function land({ T, peak, W, H, D }) {
+    const [x, y] = T(60, 880);
     let s = `<rect x="-900" y="-900" width="${W + 1800}" height="${H + 1800}" fill="#a9c7cf"/><path d="${D.land}" fill="none" stroke="#c6dade" stroke-width="22" stroke-linejoin="round"/><path d="${D.land}" fill="#f0e8d6" stroke="#b9a98a" stroke-width="2" stroke-linejoin="round" fill-rule="evenodd"/>`;
     s += `<g opacity=".34">${[[1150, 345, 26, 4], [1210, 370, 22, 1], [1500, 560, 24, 5], [290, 905, 28, 3], [400, 880, 24, 0], [720, 930, 24, 2]].map(q => peak(...q)).join('')}</g>`;
     return s + `<g transform="translate(${x} ${y}) scale(.8)"><path d="M-14-20L0-48L14-20Z" fill="#b8371f"/><circle r="24" fill="#fffaf0" stroke="#2a2320" stroke-width="2.500"/><text y="8" text-anchor="middle" font-family="Cinzel,serif" font-weight="800" font-size="23" fill="#2a2320">N</text></g>`;
@@ -39,8 +39,8 @@
     const L = t => { const y = 1010 - t * 330, c = 1010 + Math.sin(t * 3.4) * 150 - t * 40, w = 330 * Math.pow(1 - t, 1.5) + 7; return [c - w, c + w, y]; }; // the road, narrowing into the distance
     const N = 40, P = Array.from({ length: N + 1 }, (_, i) => L(i / N)), side = k => P.map(p => `${p[k].toFixed(0)} ${p[2].toFixed(0)}`);
     let pave = ''; for (let i = 1; i < 16; i++) { const a = L(1 - Math.pow(1 - i / 17, .62)), b = L(1 - Math.pow(1 - (i + 1) / 17, .62)); pave += `M${a[0].toFixed(0)} ${a[2].toFixed(0)}H${a[1].toFixed(0)}`; for (let j = 1; j < 6; j++) { const u = (j + (i % 2) * .5) / 6; pave += `M${(a[0] + (a[1] - a[0]) * u).toFixed(0)} ${a[2].toFixed(0)}L${(b[0] + (b[1] - b[0]) * u).toFixed(0)} ${b[2].toFixed(0)}`; } }
-    return `<svg viewBox="0 0 1600 1000" preserveAspectRatio="xMidYMax slice" aria-hidden="true"><defs><linearGradient id="sky" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#2f6f86"/><stop offset=".45" stop-color="#8fc0bd"/><stop offset=".72" stop-color="#ffe2ad"/></linearGradient></defs>
-<rect width="1600" height="1000" fill="url(#sky)"/><circle cx="1290" cy="520" r="96" fill="#fff3cf"/><circle cx="1290" cy="520" r="150" fill="#fff3cf" opacity=".28"/>
+    return `<svg viewBox="0 0 1600 1000" preserveAspectRatio="xMidYMax slice" aria-hidden="true"><defs><linearGradient id="sky-rome" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#2f6f86"/><stop offset=".45" stop-color="#8fc0bd"/><stop offset=".72" stop-color="#ffe2ad"/></linearGradient></defs>
+<rect width="1600" height="1000" fill="url(#sky-rome)"/><circle cx="1290" cy="520" r="96" fill="#fff3cf"/><circle cx="1290" cy="520" r="150" fill="#fff3cf" opacity=".28"/>
 <g opacity=".45">${peak(180, 650, 200, 2)}${peak(560, 660, 230, 5)}${peak(960, 650, 170, 2)}</g>
 <path d="M-20 660C260 590 480 640 760 620C1080 596 1300 560 1620 610V1010H-20Z" fill="#a9b78a"/>
 ${arches(-40, 560, 11, 96, 72, '#d9a066')}${arches(-40, 632, 11, 96, 142, '#c98a52')}<path d="M-40 548H1020V562H-40ZM-40 626H1020V636H-40Z" fill="#e8bb85"/>
@@ -54,7 +54,7 @@ ${cypress(1180, 800, .9)}${cypress(1236, 812, 1.150)}${cypress(1300, 830, 1.450)
   }
 
   const TH = {
-    id: 'rome', store: 'mp.', room: 'millepassus-v1-', rotate: false, tiles: 42, labelSize: 21,
+    id: 'rome', name: 'Roman', thumb: '900 430 680 440', title: 'Mille Passus', lead: 'Build the roads of Rome, a thousand paces at a time.', store: 'mp.', rotate: false, piece: 'stone', tiles: 42, labelSize: 21,
     goods: ['Grain', 'Olives', 'Pottery', 'Dye', 'Marble', 'Glass', 'Fish', 'Iron', 'Denarius'], wild: 'denarius', wilds: 'denarii',
     hub: 'Roma', regions: ['West', 'North', 'East', 'South'], bots: ['Livia', 'Cassius', 'Drusilla'],
     regionNote: { West: 'The west: Hispania', North: 'The north: Gaul, Britain and the Rhine and Danube frontiers', East: 'The east: Thrace, Asia and Syria', South: 'The south: Africa, Crete and Egypt', Heart: 'The heart of the empire, between the four corners', Roma: 'All roads lead here' },
@@ -67,5 +67,5 @@ ${cypress(1180, 800, .9)}${cypress(1236, 812, 1.150)}${cypress(1300, 830, 1.450)
     cityIcon: '<circle r="13.500" fill="#fffaf0" stroke="#2a2320" stroke-width="3"/><rect x="-5" y="-5" width="10" height="10" fill="#b8371f" transform="rotate(45)"/>',
     toll: w => [-16, 16].map(y => `<path d="M${-w / 2} ${y}q${w / 8}-6 ${w / 4} 0t${w / 4} 0t${w / 4} 0t${w / 4} 0" fill="none" stroke="#35708a" stroke-width="2.600" stroke-linecap="round"/>`).join('')
   };
-  if (typeof module !== 'undefined') module.exports = TH; else g.QN_THEME = TH;
+  if (typeof module !== 'undefined') module.exports = TH; else (g.QN_THEMES = g.QN_THEMES || {})[TH.id] = TH;
 })(typeof self !== 'undefined' ? self : this);

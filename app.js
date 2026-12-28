@@ -1,8 +1,15 @@
 // Screens, input and the game loop. The rules live in engine.js.
 {
-  const $ = i => document.getElementById(i), E = QN, D = E.D, A = ART, TH = QN_THEME;
+  const page = document.getElementById('root').innerHTML, EMPIRES = ['inca', 'rome', 'mongol']; let stop = null;
+  // Start (or restart) the page as one empire. go: { join: code } goes straight into that room.
+  function boot(id, go = {}) {
+  if (stop) stop(); const off = new AbortController();
+  document.getElementById('root').innerHTML = page; document.documentElement.dataset.empire = id;
+  const $ = i => document.getElementById(i), TH = QN_THEMES[id], E = QN_ENGINE(QN_DATA[id], TH), D = E.D, A = QN_ART(E, TH);
+  document.title = TH.title + ' · Roads of Empire'; document.querySelector('#start h1').textContent = TH.title; document.querySelector('#start .lead').textContent = TH.lead; $('map').setAttribute('aria-label', `Map for ${TH.title}. Use the Build a road button for a list of roads.`);
   const esc = t => String(t).replace(/[&<>"']/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]));
-  const store = { get(k) { try { return JSON.parse(localStorage.getItem(TH.store + k)); } catch { return null; } }, set(k, v) { try { v === null ? localStorage.removeItem(TH.store + k) : localStorage.setItem(TH.store + k, JSON.stringify(v)); } catch { } } };
+  const key = k => (k === 'save' ? TH.store : 'qn.') + k; // one saved game per empire, shared settings
+  const store = { get(k) { try { return JSON.parse(localStorage.getItem(key(k))); } catch { return null; } }, set(k, v) { try { v === null ? localStorage.removeItem(key(k)) : localStorage.setItem(key(k), JSON.stringify(v)); } catch { } } };
   const calm = matchMedia('(prefers-reduced-motion: reduce)');
   const city = i => D.cities[i].name, plural = (n, w) => `${n} ${w}${n === 1 ? '' : 's'}`;
   const html = (el, h) => { if (el._h === h) return; const f = document.activeElement, id = f && el.contains(f) && f.id; el._h = h; el.innerHTML = h; if (id && $(id)) $(id).focus({ preventScroll: true }); };
@@ -26,7 +33,7 @@
   const seg = (id, opts, val) => `<div class="seg" role="group" aria-label="${id}">${opts.map(([v, t]) => `<button data-set="${id}" data-v="${v}" aria-pressed="${v == val}">${t}</button>`).join('')}</div>`;
   function menu(err = '') {
     $('menu').hidden = false; $('game').hidden = true;
-    const tabs = [['solo', 'Play the computer'], ['hot', 'Share this screen']].concat(NET.available ? [['net', 'Online with friends']] : []);
+    const tabs = [['solo', 'Vs computer'], ['hot', 'Same screen']].concat(NET.available ? [['net', 'Online']] : []);
     if (!tabs.some(t => t[0] === cfg.tab)) cfg.tab = 'solo';
     const lev = `<label>Computer skill</label>${seg('level', [['easy', 'Gentle'], ['normal', 'Steady'], ['hard', 'Sharp']], cfg.level)}`;
     let b = '';
@@ -34,13 +41,14 @@
     if (cfg.tab === 'hot') b = `<label>Players on this screen</label>${seg('count', [[2, '2'], [3, '3'], [4, '4']], cfg.count)}<div class="names">${Array.from({ length: cfg.count }, (_, i) => `<input id="n${i}" data-n="${i}" aria-label="Name of player ${i + 1}" maxlength="14" value="${esc(cfg.names[i])}" autocomplete="off">`).join('')}</div>${cfg.count < 4 ? `<label>Add computer rivals</label>${seg('fill', Array.from({ length: 5 - cfg.count }, (_, i) => [i, i || 'None']), Math.min(cfg.fill, 4 - cfg.count))}${cfg.fill ? lev : ''}` : ''}<button class="go" id="go">Start the game</button>`;
     if (cfg.tab === 'net') b = `<label for="name">Your name</label><input id="name" maxlength="14" placeholder="What friends will see" value="${esc(cfg.name === 'You' ? '' : cfg.name)}" autocomplete="off"><button class="go" id="open">Open a room</button><label for="code">Or join a friend’s room</label><div class="row"><input id="code" maxlength="5" placeholder="Room code" autocapitalize="characters" autocomplete="off" value="${esc(joinCode)}"><button class="go alt" id="join">Join</button></div>`;
     const sv = store.get('save');
-    html($('setup'), `${sv ? `<button class="go alt" id="resume">Continue your saved game</button>` : ''}<div class="tabs" role="group" aria-label="Way to play">${tabs.map(([k, t]) => `<button data-set="tab" data-v="${k}" aria-pressed="${k === cfg.tab}">${t}</button>`).join('')}</div>${b}<p class="err" role="alert">${esc(err)}</p><div class="foot"><button class="link" id="how">How to play</button><button class="link" id="fb">Send feedback</button></div>`);
+    html($('setup'), `<div class="empires" role="group" aria-label="Empire">${EMPIRES.map(e => `<button data-e="${e}" aria-pressed="${e === id}">${A.vista(QN_THEMES[e]).replace('0 0 1600 1000', QN_THEMES[e].thumb).replace('YMax', 'YMid')}<span>${QN_THEMES[e].name}</span></button>`).join('')}</div>${sv ? `<button class="go alt" id="resume">Continue your saved game</button>` : ''}<div class="tabs" role="group" aria-label="Way to play">${tabs.map(([k, t]) => `<button data-set="tab" data-v="${k}" aria-pressed="${k === cfg.tab}">${t}</button>`).join('')}</div>${b}<p class="err" role="alert">${esc(err)}</p><div class="foot"><button class="link" id="how">How to play</button><button class="link" id="fb">Send feedback</button></div>`);
   }
-  const joinCode = /^#[A-Za-z]{5}$/.test(location.hash) ? location.hash.slice(1).toUpperCase() : '';
+  const joinCode = go.join || (/^#[A-Za-z]{5}$/.test(location.hash) ? location.hash.slice(1).toUpperCase() : '');
   if (joinCode && NET.available) cfg.tab = 'net';
   $('setup').addEventListener('input', e => { const t = e.target; if (t.id === 'name') cfg.name = t.value; if (t.dataset.n) cfg.names[t.dataset.n] = t.value; saveCfg(); });
   $('setup').addEventListener('click', e => {
     const b = e.target.closest('button'); if (!b) return;
+    if (b.dataset.e) { if (b.dataset.e !== id) { choose(b.dataset.e); document.querySelector('[data-e="' + b.dataset.e + '"]').focus(); } return; }
     if (b.dataset.set) { const v = b.dataset.v; cfg[b.dataset.set] = isNaN(v) ? v : +v; saveCfg(); return menu(); }
     if (b.id === 'how') return rules(); if (b.id === 'fb') return feedback();
     if (b.id === 'go') return startLocal();
@@ -89,7 +97,7 @@
         S.players[i].kind = 'ai'; S.players[i].level = 'normal'; note(`${S.players[i].name} lost connection. The computer plays for them until they return`); changed(true);
       },
       act(tk, a) { const i = seats.findIndex(s => s.token === tk); if (S && i > 0) try { apply(i, a); } catch (e) { net.send(tk, { t: 'no-act', m: e.message }); } }
-    });
+    }, id);
     room = net.code;
   }
   async function openRoom() {
@@ -115,12 +123,13 @@
         msg(m) {
           if (m.t === 'lobby') html($('setup'), `<label>Room code</label><p class="code">${esc(m.code)}</p><label>In the room</label>${people(m.names)}<p class="lead">Waiting for the host to start.</p><button class="link" id="leave">Leave the room</button>`);
           if (m.t === 'state') { const first = !V || $('game').hidden; V = m.v; me = m.you; first ? enter() : render(); }
+          if (m.t === 'other' && QN_THEMES[m.e]) { net && net.close(); net = null; choose(m.e, { join: code }); }
           if (m.t === 'no') { net && net.close(); net = null; menu(m.m); }
           if (m.t === 'no-act') note(m.m);
         },
         lost(retry) { offline = retry ? 'Connection lost. Reconnecting…' : 'The host has gone. Return to the menu to start again.'; if (V) render(); else menu('The room closed.'); },
         back() { offline = ''; if (V) render(); }
-      });
+      }, id);
     } catch (e) { menu(e.message); }
   }
 
@@ -206,14 +215,14 @@
   function cityCard(i) { sel = null; focus = null; orderOn(); const c = D.cities[i], q = TH.regionNote[c.suyu]; html($('card'), `<h3>${c.name}</h3><p>${c.note}</p><p class="sub">${q}</p><button data-x>Close</button>`); $('card').hidden = false; marks([i]); }
   function roadCard(id) {
     const r = D.routes[id], o = V.owner[id]; sel = id; focus = null; orderOn();
-    let b = `<h3>${city(r.a)} to ${city(r.b)}</h3><p>${plural(r.len, 'stone')}, ${plural(E.PTS[r.len], 'point')}. ${r.color < 0 ? 'Any one good' : tile(r.color, 20) + E.GOODS[r.color]}${r.llamas ? `, and at least ${r.llamas} ${TH.wild} ${TH.tollNote}` : ''}.</p>`;
+    let b = `<h3>${city(r.a)} to ${city(r.b)}</h3><p>${plural(r.len, TH.piece)}, ${plural(E.PTS[r.len], 'point')}. ${r.color < 0 ? 'Any one good' : tile(r.color, 20) + E.GOODS[r.color]}${r.llamas ? `, and at least ${r.llamas} ${TH.wild} ${TH.tollNote}` : ''}.</p>`;
     if (o !== undefined) b += `<p class="sub">Built by ${esc(V.players[o].name)}.</p>`;
     else if (!E.canOwn(V, me, id)) b += `<p class="sub">${V.players.length === 2 ? 'In a two-player game only one of these twin roads can be built.' : 'You already own the twin of this road.'}</p>`;
     else {
       const ps = E.payments(V, me, id), mine = V.phase === 'play' && V.turn === me && !V.players[me].pending.length && !curtain;
       if (ps.length && mine && !V.drew) b += `<div class="pays">${ps.map((q, i) => `<button class="pay" data-claim="${id}" data-c="${q.c}" id="pay${i}">Pay ${q.n ? `<b>${q.n}</b>${tile(q.c)}` : ''}${q.w ? `<b>${q.w}</b>${tile(8)}` : ''}</button>`).join('')}</div>`;
       else if (ps.length) b += `<p class="sub">You have the goods. ${mine ? 'Finish drawing first, then build next turn.' : 'Build it on your turn.'}</p>`;
-      else { const h = V.players[me].hand; if (V.players[me].tiles < r.len) b += `<p class="sub">You have only ${plural(V.players[me].tiles, 'stone')} left.</p>`; else { const best = r.color >= 0 ? r.color : h.slice(0, 8).indexOf(Math.max(...h.slice(0, 8))); const m = Math.max(r.len - h[8] - Math.min(h[best], r.len - r.llamas), r.llamas - h[8]); b += `<p class="sub">You need ${m} more ${h[8] < r.llamas ? 'cards, including a ' + TH.wild : (r.color < 0 ? 'matching goods or ' : E.GOODS[best].toLowerCase() + ' or ') + TH.wilds}.</p>`; } }
+      else { const h = V.players[me].hand; if (V.players[me].tiles < r.len) b += `<p class="sub">You have only ${plural(V.players[me].tiles, TH.piece)} left.</p>`; else { const best = r.color >= 0 ? r.color : h.slice(0, 8).indexOf(Math.max(...h.slice(0, 8))); const m = Math.max(r.len - h[8] - Math.min(h[best], r.len - r.llamas), r.llamas - h[8]); b += `<p class="sub">You need ${m} more ${h[8] < r.llamas ? 'cards, including a ' + TH.wild : (r.color < 0 ? 'matching goods or ' : E.GOODS[best].toLowerCase() + ' or ') + TH.wilds}.</p>`; } }
     }
     html($('card'), b + '<button data-x>Close</button>'); $('card').hidden = false; marks([r.a, r.b], id);
   }
@@ -234,7 +243,7 @@
   function note(t) { const n = $('status'); n.textContent = t; n.classList.add('flash'); clearTimeout(noteTimer); noteTimer = setTimeout(() => { n.classList.remove('flash'); status(); }, 2600); }
   function status() {
     const n = $('status'); if (n.classList.contains('flash')) return;
-    const p = V.players[V.turn]; let t;
+    if (!V) return; const p = V.players[V.turn]; let t;
     if (offline) t = offline;
     else if (V.phase === 'over') t = 'The game is over';
     else if (V.phase === 'setup') t = V.players[me].pending.length ? `Choose your ${TH.orders}` : 'Waiting for the others to choose orders';
@@ -245,7 +254,7 @@
   }
   function render() {
     if (!V) return; const pl = V.players[me], L = curtain ? { draw: false, claim: [], orders: false } : E.legal(V, me), my = V.phase === 'play' && V.turn === me && !curtain && !offline;
-    html($('chips'), V.players.map((p, i) => `<button class="chip${V.turn === i && V.phase === 'play' ? ' on' : ''}" id="p${i}" data-p="${i}" title="Show the roads ${esc(p.name)} built" style="--c:${A.PCOL[i]}"><span class="em">${emb(i, 26)}</span><b>${esc(p.name)}</b><span class="sc" title="Points from roads">${p.score}</span><small><span title="Stones left">${plural(p.tiles, 'stone')}</span> <span>${plural(p.cards, 'card')}</span> <span>${plural(p.nOrders, 'order')}</span></small></button>`).join(''));
+    html($('chips'), V.players.map((p, i) => `<button class="chip${V.turn === i && V.phase === 'play' ? ' on' : ''}" id="p${i}" data-p="${i}" title="Show the roads ${esc(p.name)} built" style="--c:${A.PCOL[i]}"><span class="em">${emb(i, 26)}</span><b>${esc(p.name)}</b><span class="sc" title="Points from roads">${p.score}</span><small><span title="${TH.piece[0].toUpperCase() + TH.piece.slice(1)}s left">${plural(p.tiles, TH.piece)}</span> <span>${plural(p.cards, 'card')}</span> <span>${plural(p.nOrders, 'order')}</span></small></button>`).join(''));
     html($('tools'), `<button id="tRules">Rules</button><button id="tSound" aria-pressed="${cfg.sound}">Sound ${cfg.sound ? 'on' : 'off'}</button><button id="tFeed">Feedback</button><button id="tMenu">Menu</button>`);
     track();
     // roads
@@ -363,7 +372,7 @@
   }
   function details() {
     const L = ['Screen: ' + innerWidth + ' × ' + innerHeight + (port ? ', upright map' : ', wide map')];
-    if (V) { L.push(`Game: ${mode}, ${V.phase}, ${V.players.length} players, ${V.log.length} log lines`, 'Road points: ' + V.players.map(p => `${p.score} (${p.tiles} stones, ${p.nOrders} orders)`).join(', '), 'Roads built: ' + (Object.entries(V.owner).map(([r, p]) => `${r}→${p + 1}`).join(' ') || 'none')); if (V.last) L.push(`Last move: player ${V.last.p + 1}, ${V.last.type}`); }
+    if (V) { L.push(`Game: ${mode}, ${V.phase}, ${V.players.length} players, ${V.log.length} log lines`, 'Road points: ' + V.players.map(p => `${p.score} (${p.tiles} ${TH.piece}s, ${p.nOrders} orders)`).join(', '), 'Roads built: ' + (Object.entries(V.owner).map(([r, p]) => `${r}→${p + 1}`).join(' ') || 'none')); if (V.last) L.push(`Last move: player ${V.last.p + 1}, ${V.last.type}`); }
     return L.join('\n');
   }
   function sendFeedback(b) {
@@ -378,7 +387,7 @@
     show('list', `<h2>Roads you can build now</h2><div class="opts">${L.sort((a, b) => D.routes[b].len - D.routes[a].len).map(i => { const r = D.routes[i]; return `<button class="opt road" data-r="${i}">${r.color < 0 ? '<i style="background:#b5afa4"></i>' : `<i style="background:${A.COL[r.color]}">${icon(r.color, 22)}</i>`}<span>${city(r.a)} to ${city(r.b)}${need.has(i) ? '<small>Helps an order</small>' : ''}</span><b>${E.PTS[r.len]}</b></button>`; }).join('')}</div><button class="link" data-close>Close</button>`);
   }
   function results() {
-    if (!V.final) return; const ord = V.players.map((_, i) => i).sort((a, b) => V.final[b].total - V.final[a].total), w = V.winners.map(i => esc(V.players[i].name));
+    if (!V || !V.final) return; const ord = V.players.map((_, i) => i).sort((a, b) => V.final[b].total - V.final[a].total), w = V.winners.map(i => esc(V.players[i].name));
     const row = (t, k, neg) => `<tr><th scope="row">${t}</th>${ord.map(i => `<td>${neg && V.final[i][k] ? '−' : ''}${V.final[i][k]}</td>`).join('')}</tr>`;
     show('results', `<h2>${w.join(' and ')} ${w.length > 1 ? 'share the win' : w[0] === 'You' ? 'win' : 'wins'}</h2><table><thead><tr><td></td>${ord.map(i => `<th scope="col"><span class="em" style="background:${A.PCOL[i]}">${emb(i)}</span>${esc(V.players[i].name)}</th>`).join('')}</tr></thead><tbody>${row('Roads', 'routes')}${row('Orders finished', 'good')}${row('Orders missed', 'bad', 1)}${row('Longest road', 'longest')}${row(TH.corners, 'quarters')}</tbody><tfoot>${row('Total', 'total')}</tfoot></table><p>Longest unbroken road: ${ord.map(i => `${esc(V.players[i].name)} ${V.final[i].long}`).join(', ')}.</p><div class="row"><button class="go" id="again">${mode === 'guest' ? 'Back to the menu' : 'Play again'}</button><button class="go alt" data-close>Look at the map</button></div>`);
   }
@@ -398,16 +407,26 @@
 <p>${TH.intro}</p>
 <h3>On your turn, do one thing</h3>
 <ul><li><b>Draw goods.</b> Take two cards from the market or the deck. A ${TH.wild} from the market counts as both.</li>
-<li><b>Build a road.</b> Tap a road on the map and pay one card per stone, all of its colour. Pale grey roads take any one good. ${TH.wilds[0].toUpperCase() + TH.wilds.slice(1)} stand in for anything.</li>
+<li><b>Build a road.</b> Tap a road on the map and pay one card per ${TH.piece}, all of its colour. Pale grey roads take any one good. ${TH.wilds[0].toUpperCase() + TH.wilds.slice(1)} stand in for anything.</li>
 <li><b>Ask for orders.</b> Look at three new orders and keep at least one.</li></ul>
 <p>Point at a player’s name, or tap it, to light up every road they have built.</p>
 <h3>${TH.tollHead}</h3><p>${TH.tollRule}</p>
 <h3>Twin roads</h3><p>One player cannot own both. With two players, only one of the pair can be built.</p>
-<h3>Points</h3><table><thead><tr><th scope="row">Stones</th>${[1, 2, 3, 4, 5, 6].map(n => `<td>${n}</td>`).join('')}</tr></thead><tbody><tr><th scope="row">Points</th>${[1, 2, 3, 4, 5, 6].map(n => `<td>${E.PTS[n]}</td>`).join('')}</tr></tbody></table>
+<h3>Points</h3><table><thead><tr><th scope="row">${TH.piece[0].toUpperCase() + TH.piece.slice(1)}s</th>${[1, 2, 3, 4, 5, 6].map(n => `<td>${n}</td>`).join('')}</tr></thead><tbody><tr><th scope="row">Points</th>${[1, 2, 3, 4, 5, 6].map(n => `<td>${E.PTS[n]}</td>`).join('')}</tr></tbody></table>
 <ul><li>The track above the map counts road points as they are built. Orders and bonuses are added at the end.</li><li>A finished order adds its number. A missed one subtracts it.</li><li>The longest unbroken road earns ${E.LONGEST}. Ties all score.</li><li><b>${TH.corners}:</b> ${TH.cornersRule} for ${E.QUARTERS}.</li></ul>
-<h3>The end</h3><p>Everyone starts with ${E.TILES} stones. When a player has two or fewer, every player takes one last turn.</p>
+<h3>The end</h3><p>Everyone starts with ${E.TILES} ${TH.piece}s. When a player has two or fewer, every player takes one last turn.</p>
 <p class="sub">Places are real, and their positions are shifted to fit the board. Tap any city to read about it. The map, name and artwork are original, and this game is not connected with the makers of Ticket to Ride.</p><button class="go" data-close>Close</button>`);
   }
-  addEventListener('keydown', e => { if (e.key === 'Escape' && !dlg.open) closeCard(); });
-  menu();
+  addEventListener('keydown', e => { if (e.key === 'Escape' && !dlg.open) closeCard(); }, { signal: off.signal });
+  stop = () => { off.abort(); ro.disconnect(); clearTimeout(aiTimer); clearTimeout(noteTimer); clearTimeout(newsTimer); };
+  menu(); if (go.join) joinRoom(go.join);
+  }
+  function choose(id, go) {
+    try { localStorage.setItem('qn.empire', id); } catch { }
+    if (!go) try { history.replaceState(null, '', '#' + id); } catch { }
+    boot(id, go);
+  }
+  let first = location.hash.slice(1).toLowerCase(); // a link can name the empire: #inca, #rome or #mongol
+  if (!EMPIRES.includes(first)) try { first = localStorage.getItem('qn.empire'); } catch { }
+  boot(EMPIRES.includes(first) ? first : 'inca');
 }

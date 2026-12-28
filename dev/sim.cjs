@@ -1,4 +1,4 @@
-// Plays full games between computer rivals and checks the rules hold. node dev/sim.cjs [games]
+// Plays full games between computer rivals and checks the rules hold. EMPIRE=rome node dev/sim.cjs [games]
 const E=require('../engine.js');const N=+process.argv[2]||200;
 let seed=1;const R=()=>{seed=(seed*16807)%2147483647;return seed/2147483647};
 function game(levels,sd){const s=E.newGame(levels.map((l,i)=>({name:'P'+i,kind:'ai',level:l,color:i})),sd);let turns=0;

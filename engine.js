@@ -1,11 +1,11 @@
 // Rules and computer rivals. No DOM in here, so it also runs in Node (see dev/sim.cjs).
+// engine(data, theme) makes the rules for one empire. In Node, pick it with EMPIRE=rome.
 // Every change to a game goes through act(state, player, action), which throws on an illegal move.
 (function (g) {
-  const node = typeof module !== 'undefined', dir = node ? process.env.QN_GAME || '.' : ''; // QN_GAME=./rome plays the Roman game in Node
-  const D = node ? require(dir + '/data.js') : g.QN_DATA, TH = node ? require(dir + '/theme.js') : g.QN_THEME;
+  function engine(D, TH) {
   const LLAMA = 8, NC = 9, TILES = TH.tiles, DEAL = 4;
   const PTS = [0, 1, 2, 4, 7, 10, 14];
-  const LONGEST = 10, QUARTERS = 10;
+  const LONGEST = 10, QUARTERS = TH.cornerPts || 10;
   const GOODS = TH.goods;
   const CUSCO = D.cities.findIndex(c => c.name === TH.hub);
   const SUYU = TH.regions;
@@ -115,7 +115,7 @@
     s.drew = 0;
     if (s.passes >= s.players.length) return finish(s);
     if (s.left !== null) { if (--s.left <= 0) return finish(s); }
-    else if (s.players[s.turn].tiles <= 2) { s.left = s.players.length; say(s, s.turn, 'is almost out of stones. Everyone gets one last turn'); }
+    else if (s.players[s.turn].tiles <= 2) { s.left = s.players.length; say(s, s.turn, `is almost out of ${TH.piece}s. Everyone gets one last turn`); }
     s.turn = (s.turn + 1) % s.players.length;
   }
 
@@ -284,5 +284,7 @@
   const clean = a => ({ type: a.type, route: a.route, color: a.color });
 
   const E = { D, LLAMA, TILES, PTS, LONGEST, QUARTERS, GOODS, SUYU, CUSCO, twin, newGame, act, legal, payments, canOwn, isOpen, orderDone, longest, quarters, viewFor, choose, total, path, plan };
-  if (typeof module !== 'undefined') module.exports = E; else g.QN = E;
+  return E;
+  }
+  if (typeof module !== 'undefined') { const d = `./empires/${process.env.EMPIRE || 'inca'}/`; module.exports = engine(require(d + 'data.js'), require(d + 'theme.js')); } else g.QN_ENGINE = engine;
 })(typeof self !== 'undefined' ? self : this);
