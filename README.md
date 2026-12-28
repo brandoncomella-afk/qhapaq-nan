@@ -4,3 +4,5 @@ A browser board game about building the Inca road network. No build step: serve 
 - `engine.js` rules and computer rivals, no DOM. `node dev/sim.cjs 200` plays test games and prints balance
 - `art.js` map drawing, `app.js` screens, `net.js` online rooms (PeerJS; hidden inside Claude, which blocks WebRTC)
 - Feedback: the in-game button opens a filled-in GitHub issue labelled `feedback`. List them with `gh issue list --label feedback`
+- `theme.js` holds everything specific to one game (goods, words, colours, pictures). The other scripts are shared
+- `rome/` is the Roman Empire game, Mille Passus: its own `theme.js`, `theme.css` and `data.js` (from `node dev/make_rome.cjs`). Test it with `QN_GAME=./rome node dev/sim.cjs 60`. Its coastline is simplified from Natural Earth (public domain)

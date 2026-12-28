@@ -1,0 +1,40 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<title>Mille Passus road game</title>
+<meta name="claude:search" content="A board game about building the roads of the Roman Empire, in the style of Ticket to Ride. Collect goods cards, build roads and sea lanes between 37 cities from Hispania to Syria, and complete imperial orders against computer rivals or friends.">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='-12 -12 24 24'%3E%3Cpath d='M-3-9H3V-6H6V-3H9V3H6V6H3V9H-3V6H-6V3H-9V-3H-6V-6H-3Z' fill='%23b8371f' stroke='%23fbf6ea' stroke-width='2'/%3E%3C/svg%3E">
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Alegreya+Sans:wght@500;700;800&family=Cinzel:wght@700;800;900&display=swap">
+<link rel="stylesheet" href="../style.css">
+<link rel="stylesheet" href="theme.css">
+</head>
+<body>
+<main id="menu">
+  <div id="vista"></div>
+  <section id="start">
+    <h1>Mille Passus</h1>
+    <p class="lead">Build the roads of Rome, a thousand paces at a time.</p>
+    <div id="setup"></div>
+  </section>
+</main>
+<main id="game" hidden>
+  <header><div id="chips"></div><nav id="tools"></nav></header>
+  <div id="track" role="img"></div>
+  <div id="mapbox"><svg id="map" role="img" aria-label="Map of the Roman Empire. Use the Build a road button for a list of roads."></svg>
+    <div id="zoom"><button id="zin" aria-label="Zoom in">+</button><button id="zout" aria-label="Zoom out">−</button></div>
+    <div id="status" role="status" aria-live="polite"></div><div id="news" hidden></div><div id="card" hidden></div></div>
+  <aside id="side"><div id="market"></div><div id="orders"></div></aside>
+  <aside id="pick" hidden></aside>
+  <footer id="hand"></footer>
+</main>
+<dialog id="dlg"></dialog>
+<script src="theme.js"></script>
+<script src="data.js"></script>
+<script src="../engine.js"></script>
+<script src="../art.js"></script>
+<script src="../net.js"></script>
+<script src="../app.js"></script>
+</body>
+</html>

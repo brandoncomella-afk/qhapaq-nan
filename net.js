@@ -1,7 +1,7 @@
 // Online rooms over WebRTC (PeerJS and its free public matchmaking server). One player hosts; the host's
 // browser runs the rules and sends each guest only what that guest may see.
 (function (g) {
-  const PRE = 'qhapaqnan-v1-', SRC = 'https://cdn.jsdelivr.net/npm/peerjs@1.5.4/dist/peerjs.min.js';
+  const PRE = g.QN_THEME.room, SRC = 'https://cdn.jsdelivr.net/npm/peerjs@1.5.4/dist/peerjs.min.js';
   // Pages inside Claude block WebRTC, so online play is offered only on an ordinary website.
   const available = !!g.RTCPeerConnection && !g.claude && !/claude/.test(location.hostname) && location.protocol !== 'file:';
   const load = () => g.Peer ? Promise.resolve() : new Promise((ok, no) => { const s = document.createElement('script'); s.src = SRC; s.onload = ok; s.onerror = () => no(new Error('The online service could not be loaded.')); document.head.append(s); });

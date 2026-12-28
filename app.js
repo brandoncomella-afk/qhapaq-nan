@@ -1,8 +1,8 @@
 // Screens, input and the game loop. The rules live in engine.js.
 {
-  const $ = i => document.getElementById(i), E = QN, D = E.D, A = ART;
+  const $ = i => document.getElementById(i), E = QN, D = E.D, A = ART, TH = QN_THEME;
   const esc = t => String(t).replace(/[&<>"']/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]));
-  const store = { get(k) { try { return JSON.parse(localStorage.getItem('qn.' + k)); } catch { return null; } }, set(k, v) { try { v === null ? localStorage.removeItem('qn.' + k) : localStorage.setItem('qn.' + k, JSON.stringify(v)); } catch { } } };
+  const store = { get(k) { try { return JSON.parse(localStorage.getItem(TH.store + k)); } catch { return null; } }, set(k, v) { try { v === null ? localStorage.removeItem(TH.store + k) : localStorage.setItem(TH.store + k, JSON.stringify(v)); } catch { } } };
   const calm = matchMedia('(prefers-reduced-motion: reduce)');
   const city = i => D.cities[i].name, plural = (n, w) => `${n} ${w}${n === 1 ? '' : 's'}`;
   const html = (el, h) => { if (el._h === h) return; const f = document.activeElement, id = f && el.contains(f) && f.id; el._h = h; el.innerHTML = h; if (id && $(id)) $(id).focus({ preventScroll: true }); };
@@ -15,7 +15,7 @@
   let curtain = false, sel = null, hot = null, prevHand = null, aiTimer = 0, lastLog = '', shownOwned = {}, keepSel = new Set(), overSeen = false, noteTimer = 0, newsTimer = 0, offline = '', known = null, focus = null, shownScore = [], who = null, pinned = null, whoBack = null;
   const cfg = Object.assign({ tab: 'solo', name: 'You', rivals: 2, level: 'normal', count: 2, names: ['Player 1', 'Player 2', 'Player 3', 'Player 4'], fill: 0, sound: true }, store.get('cfg') || {});
   const saveCfg = () => store.set('cfg', cfg);
-  const BOTS = ['Mayta', 'Chaska', 'Illari'];
+  const BOTS = TH.bots;
 
   // ---- sound: short plucked notes from a five-note scale
   let ac = null;
@@ -161,18 +161,18 @@
   function board(force) {
     const r = box.getBoundingClientRect(); if (!r.width || !r.height) return;
     // On stacked layouts judge by the whole window, so opening the order panel never turns the map.
-    const bh = stacked.matches ? innerHeight * .52 : r.height, p = Math.min(r.width / D.W, bh / D.H) < Math.min(r.width / D.H, bh / D.W);
+    const bh = stacked.matches ? innerHeight * .52 : r.height, p = TH.rotate && Math.min(r.width / D.W, bh / D.H) < Math.min(r.width / D.H, bh / D.W);
     if (p !== port || !bd || force) { port = p; bd = A.board(p); map.innerHTML = bd.html; shownOwned = {}; cam = null; }
     map.setAttribute('viewBox', `0 0 ${r.width} ${r.height}`); map.style.setProperty('--px', 1);
     const fit = Math.min(r.width / bd.w, r.height / bd.h);
     if (cam && !cam.moved) cam = null; // still at the opening view, so refit it to the new size
-    if (!cam) { const k = Math.max(fit, port ? Math.max(.45, r.width / bd.w) : Math.min(.4, r.height / bd.h)); const c = A.T(985, 499); cam = { k, x: r.width / 2 - c[0] * k, y: r.height / 2 - c[1] * k }; }
+    if (!cam) { const k = Math.max(fit, port ? Math.max(.45, r.width / bd.w) : Math.min(.4, r.height / bd.h)); const hub = D.cities[E.CUSCO], c = A.T(hub.x, hub.y); cam = { k, x: r.width / 2 - c[0] * k, y: r.height / 2 - c[1] * k }; }
     cam.fit = fit; clamp();
   }
   function clamp() {
     const w = box.clientWidth, h = box.clientHeight; cam.k = Math.min(Math.max(cam.k, cam.fit), 2.5);
     const ax = (v, s, b) => b * cam.k <= s ? (s - b * cam.k) / 2 : Math.min(60, Math.max(s - b * cam.k - 60, v));
-    cam.x = ax(cam.x, w, bd.w); cam.y = ax(cam.y, h, bd.h);
+    cam.x = ax(cam.x, w, bd.w); cam.y = ax(cam.y, h, bd.h); map.style.setProperty('--hit', Math.max(42, 15 / cam.k) + 'px'); // highlighted names stay readable when zoomed out
     if (!map.querySelector('#cam')) { const g = document.createElementNS('http://www.w3.org/2000/svg', 'g'); g.id = 'cam'; g.append(...map.childNodes); map.append(g); }
     map.querySelector('#cam').setAttribute('transform', `translate(${cam.x} ${cam.y}) scale(${cam.k})`);
   }
@@ -203,17 +203,17 @@
   function hover(p) { const n = near(p), id = n && n.r !== undefined ? n.r : null; map.style.cursor = n ? 'pointer' : 'grab'; if (id === over) return; if (over !== null) $('r' + over)?.classList.remove('over'); over = id; if (id !== null) $('r' + id).classList.add('over'); }
   function tap(p) { if (pinned !== null) pin(null); const n = near(p); if (!n) { closeCard(); return; } n.c !== undefined ? cityCard(n.c) : roadCard(n.r); }
   function closeCard() { if (focus !== null && back && cam) { Object.assign(cam, back); clamp(); } back = null; sel = null; focus = null; orderOn(); $('card').hidden = true; marks(); }
-  function cityCard(i) { sel = null; focus = null; orderOn(); const c = D.cities[i], q = { Chinchay: 'Chinchaysuyu, the northern quarter', Anti: 'Antisuyu, the eastern quarter', Kunti: 'Kuntisuyu, the southwestern quarter', Qulla: 'Qullasuyu, the southern quarter', Cusco: 'Centre of the four quarters' }[c.suyu]; html($('card'), `<h3>${c.name}</h3><p>${c.note}</p><p class="sub">${q}</p><button data-x>Close</button>`); $('card').hidden = false; marks([i]); }
+  function cityCard(i) { sel = null; focus = null; orderOn(); const c = D.cities[i], q = TH.regionNote[c.suyu]; html($('card'), `<h3>${c.name}</h3><p>${c.note}</p><p class="sub">${q}</p><button data-x>Close</button>`); $('card').hidden = false; marks([i]); }
   function roadCard(id) {
     const r = D.routes[id], o = V.owner[id]; sel = id; focus = null; orderOn();
-    let b = `<h3>${city(r.a)} to ${city(r.b)}</h3><p>${plural(r.len, 'stone')}, ${plural(E.PTS[r.len], 'point')}. ${r.color < 0 ? 'Any one good' : tile(r.color, 20) + E.GOODS[r.color]}${r.llamas ? ', and at least 1 llama to cross the rope bridge' : ''}.</p>`;
+    let b = `<h3>${city(r.a)} to ${city(r.b)}</h3><p>${plural(r.len, 'stone')}, ${plural(E.PTS[r.len], 'point')}. ${r.color < 0 ? 'Any one good' : tile(r.color, 20) + E.GOODS[r.color]}${r.llamas ? `, and at least ${r.llamas} ${TH.wild} ${TH.tollNote}` : ''}.</p>`;
     if (o !== undefined) b += `<p class="sub">Built by ${esc(V.players[o].name)}.</p>`;
     else if (!E.canOwn(V, me, id)) b += `<p class="sub">${V.players.length === 2 ? 'In a two-player game only one of these twin roads can be built.' : 'You already own the twin of this road.'}</p>`;
     else {
       const ps = E.payments(V, me, id), mine = V.phase === 'play' && V.turn === me && !V.players[me].pending.length && !curtain;
       if (ps.length && mine && !V.drew) b += `<div class="pays">${ps.map((q, i) => `<button class="pay" data-claim="${id}" data-c="${q.c}" id="pay${i}">Pay ${q.n ? `<b>${q.n}</b>${tile(q.c)}` : ''}${q.w ? `<b>${q.w}</b>${tile(8)}` : ''}</button>`).join('')}</div>`;
       else if (ps.length) b += `<p class="sub">You have the goods. ${mine ? 'Finish drawing first, then build next turn.' : 'Build it on your turn.'}</p>`;
-      else { const h = V.players[me].hand; if (V.players[me].tiles < r.len) b += `<p class="sub">You have only ${plural(V.players[me].tiles, 'stone')} left.</p>`; else { const best = r.color >= 0 ? r.color : h.slice(0, 8).indexOf(Math.max(...h.slice(0, 8))); const m = Math.max(r.len - h[8] - Math.min(h[best], r.len - r.llamas), r.llamas - h[8]); b += `<p class="sub">You need ${m} more ${h[8] < r.llamas ? 'cards, including a llama' : (r.color < 0 ? 'matching goods or llamas' : E.GOODS[best].toLowerCase() + ' or llamas')}.</p>`; } }
+      else { const h = V.players[me].hand; if (V.players[me].tiles < r.len) b += `<p class="sub">You have only ${plural(V.players[me].tiles, 'stone')} left.</p>`; else { const best = r.color >= 0 ? r.color : h.slice(0, 8).indexOf(Math.max(...h.slice(0, 8))); const m = Math.max(r.len - h[8] - Math.min(h[best], r.len - r.llamas), r.llamas - h[8]); b += `<p class="sub">You need ${m} more ${h[8] < r.llamas ? 'cards, including a ' + TH.wild : (r.color < 0 ? 'matching goods or ' : E.GOODS[best].toLowerCase() + ' or ') + TH.wilds}.</p>`; } }
     }
     html($('card'), b + '<button data-x>Close</button>'); $('card').hidden = false; marks([r.a, r.b], id);
   }
@@ -237,7 +237,7 @@
     const p = V.players[V.turn]; let t;
     if (offline) t = offline;
     else if (V.phase === 'over') t = 'The game is over';
-    else if (V.phase === 'setup') t = V.players[me].pending.length ? 'Choose your royal orders' : 'Waiting for the others to choose orders';
+    else if (V.phase === 'setup') t = V.players[me].pending.length ? `Choose your ${TH.orders}` : 'Waiting for the others to choose orders';
     else if (V.turn !== me) t = `${p.name} is playing`;
     else if (V.players[me].pending.length) t = 'Choose which orders to keep';
     else t = V.drew ? 'Your turn: draw one more card' : (V.left !== null ? 'Your last turn: ' : 'Your turn: ') + 'draw, build or ask for orders';
@@ -259,7 +259,7 @@
     html($('market'), `<h2>Market</h2><div class="stalls">${mk}<button class="gc deck" id="deck" data-slot="-1" ${my && L.draw && (V.deck.length || E.total(V.discard)) && !pl.pending.length ? '' : 'disabled'}><svg class="ic" viewBox="-12 -12 24 24" width="34" height="34" aria-hidden="true">${A.emblem(2, '#ffcf3f')}</svg><span>Deck, ${V.deck.length}</span></button></div><div class="acts"><button id="bBuild" ${my && L.claim.length ? '' : 'disabled'}>Build a road${my && L.claim.length ? `, ${L.claim.length} ready` : ''}</button><button id="bOrders" ${my && L.orders ? '' : 'disabled'}>Ask for orders</button>${my && L.pass ? '<button id="bPass">Pass</button>' : ''}</div>`);
     // orders
     const q = E.quarters(V, me), hide = curtain;
-    html($('orders'), `<h2>Your royal orders</h2>${hide ? '' : `<ul>${pl.orders.map(o => { const r = D.orders[o], ok = E.orderDone(V, me, o); return `<li><button class="ord${ok ? ' ok' : ''}" data-o="${o}" id="o${o}"><span>${city(r.a)} to ${city(r.b)}</span><b>${ok ? '✓ ' : ''}${r.pts}</b></button></li>`; }).join('')}</ul><p class="q" title="Join Cusco to a city in every quarter for ${E.QUARTERS} points">Four quarters from Cusco: ${E.SUYU.map(s => `<span class="${q.includes(s) ? 'got' : ''}">${s}</span>`).join(' ')}</p>`}`);
+    html($('orders'), `<h2>Your ${TH.orders}</h2>${hide ? '' : `<ul>${pl.orders.map(o => { const r = D.orders[o], ok = E.orderDone(V, me, o); return `<li><button class="ord${ok ? ' ok' : ''}" data-o="${o}" id="o${o}"><span>${city(r.a)} to ${city(r.b)}</span><b>${ok ? '✓ ' : ''}${r.pts}</b></button></li>`; }).join('')}</ul><p class="q" title="${TH.cornersTip} for ${E.QUARTERS} points">${TH.corners} from ${TH.hub}: ${E.SUYU.map(s => `<span class="${q.includes(s) ? 'got' : ''}">${s}</span>`).join(' ')}</p>`}`);
     // hand
     html($('hand'), hide ? '' : pl.hand.map((n, c) => n ? `<button class="stack${hot === c ? ' hot' : ''}" data-c="${c}" id="h${c}" aria-pressed="${hot === c}" style="--g:${A.COL[c]};--k:${A.INK[c]}" aria-label="${n} ${E.GOODS[c]}. Highlight matching roads">${icon(c, 38)}<span>${E.GOODS[c]}</span><b>${n}</b></button>` : '').join('') || '<p>Your hand is empty. Draw goods from the market.</p>');
     if (!hide && prevHand) pl.hand.forEach((n, c) => { if (n > prevHand[c] && $('h' + c) && !calm.matches) $('h' + c).animate([{ transform: 'translateY(-46px) scale(1.12)' }, { transform: 'none' }], { duration: 420, easing: 'cubic-bezier(.2,.8,.3,1)' }); });
@@ -295,7 +295,7 @@
   // Choosing orders happens beside the map, so the roads already taken stay in view.
   function keepPanel() {
     const pl = V.players[me], n = Math.min(pl.keep, pl.pending.length); [...keepSel].forEach(i => pl.pending.includes(i) || keepSel.delete(i));
-    html($('pick'), `<h2>Choose royal orders</h2><p>Keep at least ${n}. Tap one to choose it and see it on the map. A missed order loses its points.</p><div class="opts">${pl.pending.map(i => { const o = D.orders[i]; return `<button class="opt" id="k${i}" data-k="${i}" aria-pressed="${keepSel.has(i)}"><i>${keepSel.has(i) ? '✓' : ''}</i><span>${city(o.a)} to ${city(o.b)}</span><b>${o.pts}</b></button>`; }).join('')}</div><button class="go" id="kOk" ${keepSel.size < n ? 'disabled' : ''}>${keepSel.size < n ? `Choose ${n - keepSel.size} more` : `Keep ${keepSel.size}`}</button>${pl.orders.length ? `<div class="mine"><h3>Orders you already have</h3><ul>${pl.orders.map(o => { const r = D.orders[o], ok = E.orderDone(V, me, o); return `<li><button class="ord${ok ? ' ok' : ''}" data-o="${o}"><span>${city(r.a)} to ${city(r.b)}</span><b>${ok ? '✓ ' : ''}${r.pts}</b></button></li>`; }).join('')}</ul></div>` : ''}`);
+    html($('pick'), `<h2>Choose ${TH.orders}</h2><p>Keep at least ${n}. Tap one to choose it and see it on the map. A missed order loses its points.</p><div class="opts">${pl.pending.map(i => { const o = D.orders[i]; return `<button class="opt" id="k${i}" data-k="${i}" aria-pressed="${keepSel.has(i)}"><i>${keepSel.has(i) ? '✓' : ''}</i><span>${city(o.a)} to ${city(o.b)}</span><b>${o.pts}</b></button>`; }).join('')}</div><button class="go" id="kOk" ${keepSel.size < n ? 'disabled' : ''}>${keepSel.size < n ? `Choose ${n - keepSel.size} more` : `Keep ${keepSel.size}`}</button>${pl.orders.length ? `<div class="mine"><h3>Orders you already have</h3><ul>${pl.orders.map(o => { const r = D.orders[o], ok = E.orderDone(V, me, o); return `<li><button class="ord${ok ? ' ok' : ''}" data-o="${o}"><span>${city(r.a)} to ${city(r.b)}</span><b>${ok ? '✓ ' : ''}${r.pts}</b></button></li>`; }).join('')}</ul></div>` : ''}`);
     orderOn();
   }
   $('pick').addEventListener('click', e => {
@@ -358,7 +358,7 @@
   // ---- feedback: opens a filled-in GitHub issue, which Claude can read and work from
   const ISSUES = 'https://github.com/brandoncomella-afk/qhapaq-nan/issues/new';
   function feedback() {
-    show('feed', `<h2>Tell Claude what to fix</h2><p>Say what you would change or what went wrong.</p><textarea id="fText" rows="5" maxlength="3000" aria-label="Your feedback" placeholder="For example: the llama count is hard to read"></textarea><label class="check"><input type="checkbox" id="fInfo" checked> Include game details (screen size, turn and scores, no names)</label><p class="err" id="fErr" role="alert"></p><div class="row"><button class="go" id="fSend">Continue on GitHub</button><button class="go alt" id="fCopy">Copy the text</button></div><p class="sub">GitHub opens with your note filled in. Press the green button there to send it. You need a GitHub account, and the note will be public. No account? Copy the text and pass it on.</p><button class="link" data-close>Close</button>`);
+    show('feed', `<h2>Tell Claude what to fix</h2><p>Say what you would change or what went wrong.</p><textarea id="fText" rows="5" maxlength="3000" aria-label="Your feedback" placeholder="For example: the numbers on my cards are hard to read"></textarea><label class="check"><input type="checkbox" id="fInfo" checked> Include game details (screen size, turn and scores, no names)</label><p class="err" id="fErr" role="alert"></p><div class="row"><button class="go" id="fSend">Continue on GitHub</button><button class="go alt" id="fCopy">Copy the text</button></div><p class="sub">GitHub opens with your note filled in. Press the green button there to send it. You need a GitHub account, and the note will be public. No account? Copy the text and pass it on.</p><button class="link" data-close>Close</button>`);
     $('fText').focus();
   }
   function details() {
@@ -370,7 +370,7 @@
     const t = $('fText').value.trim(); if (!t) { $('fErr').textContent = 'Write your feedback first.'; return $('fText').focus(); }
     const body = t + ($('fInfo').checked ? '\n\n---\nGame details\n' + details() : ''), title = t.split('\n')[0]; $('fErr').textContent = '';
     if (b.id === 'fCopy') return navigator.clipboard.writeText(body).then(() => b.textContent = 'Copied', () => { $('fErr').textContent = 'Copying is blocked here. Select the text and copy it yourself.'; });
-    const url = `${ISSUES}?labels=feedback&title=${encodeURIComponent(title.length > 70 ? title.slice(0, 67) + '…' : title)}&body=${encodeURIComponent(body)}`;
+    const url = `${ISSUES}?labels=feedback&title=${encodeURIComponent((TH.id === 'inca' ? '' : `[${TH.id}] `) + (title.length > 70 ? title.slice(0, 67) + '…' : title))}&body=${encodeURIComponent(body)}`;
     const w = open(url, '_blank'); if (w) w.opener = null; else $('fErr').textContent = 'The browser blocked the new tab. Allow pop-ups here, or copy the text.';
   }
   function buildList() {
@@ -380,7 +380,7 @@
   function results() {
     if (!V.final) return; const ord = V.players.map((_, i) => i).sort((a, b) => V.final[b].total - V.final[a].total), w = V.winners.map(i => esc(V.players[i].name));
     const row = (t, k, neg) => `<tr><th scope="row">${t}</th>${ord.map(i => `<td>${neg && V.final[i][k] ? '−' : ''}${V.final[i][k]}</td>`).join('')}</tr>`;
-    show('results', `<h2>${w.join(' and ')} ${w.length > 1 ? 'share the win' : w[0] === 'You' ? 'win' : 'wins'}</h2><table><thead><tr><td></td>${ord.map(i => `<th scope="col"><span class="em" style="background:${A.PCOL[i]}">${emb(i)}</span>${esc(V.players[i].name)}</th>`).join('')}</tr></thead><tbody>${row('Roads', 'routes')}${row('Orders finished', 'good')}${row('Orders missed', 'bad', 1)}${row('Longest road', 'longest')}${row('Four quarters', 'quarters')}</tbody><tfoot>${row('Total', 'total')}</tfoot></table><p>Longest unbroken road: ${ord.map(i => `${esc(V.players[i].name)} ${V.final[i].long}`).join(', ')}.</p><div class="row"><button class="go" id="again">${mode === 'guest' ? 'Back to the menu' : 'Play again'}</button><button class="go alt" data-close>Look at the map</button></div>`);
+    show('results', `<h2>${w.join(' and ')} ${w.length > 1 ? 'share the win' : w[0] === 'You' ? 'win' : 'wins'}</h2><table><thead><tr><td></td>${ord.map(i => `<th scope="col"><span class="em" style="background:${A.PCOL[i]}">${emb(i)}</span>${esc(V.players[i].name)}</th>`).join('')}</tr></thead><tbody>${row('Roads', 'routes')}${row('Orders finished', 'good')}${row('Orders missed', 'bad', 1)}${row('Longest road', 'longest')}${row(TH.corners, 'quarters')}</tbody><tfoot>${row('Total', 'total')}</tfoot></table><p>Longest unbroken road: ${ord.map(i => `${esc(V.players[i].name)} ${V.final[i].long}`).join(', ')}.</p><div class="row"><button class="go" id="again">${mode === 'guest' ? 'Back to the menu' : 'Play again'}</button><button class="go alt" data-close>Look at the map</button></div>`);
   }
   function leave() { show('leave', `<h2>Leave this game?</h2><p>${mode === 'guest' ? 'The computer will take over your seat.' : 'It is saved on this device, so you can continue it from the menu.'}</p><div class="row"><button class="go" id="quit">Leave</button><button class="go alt" data-close>Keep playing</button></div>`); }
   function toMenu() { hide(); clearTimeout(aiTimer); if (net) { net.close(); net = null; } S = V = null; offline = ''; menu(); }
@@ -395,16 +395,16 @@
   });
   function rules() {
     show('rules', `<h2>How to play</h2>
-<p>You are rival road builders working for the Sapa Inca. Score the most points by laying stone roads and finishing royal orders.</p>
+<p>${TH.intro}</p>
 <h3>On your turn, do one thing</h3>
-<ul><li><b>Draw goods.</b> Take two cards from the market or the deck. A llama from the market counts as both.</li>
-<li><b>Build a road.</b> Tap a road on the map and pay one card per stone, all of its colour. Pale grey roads take any one good. Llamas stand in for anything.</li>
+<ul><li><b>Draw goods.</b> Take two cards from the market or the deck. A ${TH.wild} from the market counts as both.</li>
+<li><b>Build a road.</b> Tap a road on the map and pay one card per stone, all of its colour. Pale grey roads take any one good. ${TH.wilds[0].toUpperCase() + TH.wilds.slice(1)} stand in for anything.</li>
 <li><b>Ask for orders.</b> Look at three new orders and keep at least one.</li></ul>
 <p>Point at a player’s name, or tap it, to light up every road they have built.</p>
-<h3>Rope bridges</h3><p>Roads edged with rope cross a gorge. Each one needs at least one llama.</p>
+<h3>${TH.tollHead}</h3><p>${TH.tollRule}</p>
 <h3>Twin roads</h3><p>One player cannot own both. With two players, only one of the pair can be built.</p>
 <h3>Points</h3><table><thead><tr><th scope="row">Stones</th>${[1, 2, 3, 4, 5, 6].map(n => `<td>${n}</td>`).join('')}</tr></thead><tbody><tr><th scope="row">Points</th>${[1, 2, 3, 4, 5, 6].map(n => `<td>${E.PTS[n]}</td>`).join('')}</tr></tbody></table>
-<ul><li>The track above the map counts road points as they are built. Orders and bonuses are added at the end.</li><li>A finished order adds its number. A missed one subtracts it.</li><li>The longest unbroken road earns ${E.LONGEST}. Ties all score.</li><li><b>Four quarters:</b> join Cusco to a city in each quarter of Tawantinsuyu for ${E.QUARTERS}.</li></ul>
+<ul><li>The track above the map counts road points as they are built. Orders and bonuses are added at the end.</li><li>A finished order adds its number. A missed one subtracts it.</li><li>The longest unbroken road earns ${E.LONGEST}. Ties all score.</li><li><b>${TH.corners}:</b> ${TH.cornersRule} for ${E.QUARTERS}.</li></ul>
 <h3>The end</h3><p>Everyone starts with ${E.TILES} stones. When a player has two or fewer, every player takes one last turn.</p>
 <p class="sub">Places are real, and their positions are shifted to fit the board. Tap any city to read about it. The map, name and artwork are original, and this game is not connected with the makers of Ticket to Ride.</p><button class="go" data-close>Close</button>`);
   }

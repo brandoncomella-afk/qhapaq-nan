@@ -1,13 +1,14 @@
 // Rules and computer rivals. No DOM in here, so it also runs in Node (see dev/sim.cjs).
 // Every change to a game goes through act(state, player, action), which throws on an illegal move.
 (function (g) {
-  const D = typeof module !== 'undefined' ? require('./data.js') : g.QN_DATA;
-  const LLAMA = 8, NC = 9, TILES = 38, DEAL = 4;
+  const node = typeof module !== 'undefined', dir = node ? process.env.QN_GAME || '.' : ''; // QN_GAME=./rome plays the Roman game in Node
+  const D = node ? require(dir + '/data.js') : g.QN_DATA, TH = node ? require(dir + '/theme.js') : g.QN_THEME;
+  const LLAMA = 8, NC = 9, TILES = TH.tiles, DEAL = 4;
   const PTS = [0, 1, 2, 4, 7, 10, 14];
   const LONGEST = 10, QUARTERS = 10;
-  const GOODS = ['Maize', 'Coca', 'Chili', 'Potato', 'Salt', 'Feathers', 'Shell', 'Wool', 'Llama'];
-  const CUSCO = D.cities.findIndex(c => c.name === 'Cusco');
-  const SUYU = ['Chinchay', 'Anti', 'Kunti', 'Qulla'];
+  const GOODS = TH.goods;
+  const CUSCO = D.cities.findIndex(c => c.name === TH.hub);
+  const SUYU = TH.regions;
   const twin = D.routes.map(r => { const o = D.routes.find(q => q.id !== r.id && q.a === r.a && q.b === r.b); return o ? o.id : -1; });
   const at = D.cities.map((_, i) => D.routes.filter(r => r.a === i || r.b === i).map(r => r.id));
   const other = (r, c) => (r.a === c ? r.b : r.a);
@@ -33,7 +34,7 @@
       if (s.market.filter(c => c === LLAMA).length < 3) return;
       if (tries === 3) return;
       s.market.forEach(c => { if (c >= 0) s.discard[c]++; }); s.market.fill(-1);
-      say(s, -1, 'Three llamas at market, so the stalls were restocked');
+      say(s, -1, `Three ${TH.wilds} at market, so the stalls were restocked`);
     }
   }
   function say(s, p, text) { s.log.push({ p, text }); if (s.log.length > 60) s.log.shift(); }
@@ -141,7 +142,7 @@
       if (a.slot === -1) { c = drawTop(s); if (c < 0) bad('The deck is empty'); }
       else {
         c = s.market[a.slot]; if (c === undefined || c < 0) bad('That stall is empty');
-        if (c === LLAMA && s.drew) bad('A llama from the market takes your whole turn');
+        if (c === LLAMA && s.drew) bad(`A ${TH.wild} from the market takes your whole turn`);
         s.market[a.slot] = -1;
       }
       pl.hand[c]++; s.passes = 0;
