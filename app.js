@@ -1,12 +1,12 @@
 // Screens, input and the game loop. The rules live in engine.js.
 {
-  const page = document.getElementById('root').innerHTML, EMPIRES = ['inca', 'rome', 'mongol']; let stop = null;
+  const page = document.getElementById('root').innerHTML, EMPIRES = ['inca', 'rome', 'mongol', 'odyssey', 'polynesia', 'silkroad'].filter(e => QN_THEMES[e] && QN_DATA[e]); let stop = null;
   // Start (or restart) the page as one empire. go: { join: code } goes straight into that room.
   function boot(id, go = {}) {
   if (stop) stop(); const off = new AbortController();
   document.getElementById('root').innerHTML = page; document.documentElement.dataset.empire = id;
-  const $ = i => document.getElementById(i), TH = QN_THEMES[id], E = QN_ENGINE(QN_DATA[id], TH), D = E.D, A = QN_ART(E, TH);
-  document.title = TH.title + ' · Roads of Empire'; document.querySelector('#start h1').textContent = TH.title; document.querySelector('#start .lead').textContent = TH.lead; $('map').setAttribute('aria-label', `Map for ${TH.title}. Use the Build a road button for a list of roads.`);
+  const $ = i => document.getElementById(i), TH = QN_THEMES[id], E = QN_ENGINE(QN_DATA[id], TH), D = E.D, A = QN_ART(E, TH), way = TH.way || 'road', Way = way[0].toUpperCase() + way.slice(1);
+  document.title = TH.title + ' · Roads of Empire'; document.querySelector('#start h1').textContent = TH.title; document.querySelector('#start .lead').textContent = TH.lead; $('map').setAttribute('aria-label', `Map for ${TH.title}. Use the Build a ${way} button for a list of ${way}s.`);
   const esc = t => String(t).replace(/[&<>"']/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]));
   const key = k => (k === 'save' ? TH.store : 'qn.') + k; // one saved game per empire, shared settings
   const store = { get(k) { try { return JSON.parse(localStorage.getItem(key(k))); } catch { return null; } }, set(k, v) { try { v === null ? localStorage.removeItem(key(k)) : localStorage.setItem(key(k), JSON.stringify(v)); } catch { } } };
@@ -41,7 +41,7 @@
     if (cfg.tab === 'hot') b = `<label>Players on this screen</label>${seg('count', [[2, '2'], [3, '3'], [4, '4']], cfg.count)}<div class="names">${Array.from({ length: cfg.count }, (_, i) => `<input id="n${i}" data-n="${i}" aria-label="Name of player ${i + 1}" maxlength="14" value="${esc(cfg.names[i])}" autocomplete="off">`).join('')}</div>${cfg.count < 4 ? `<label>Add computer rivals</label>${seg('fill', Array.from({ length: 5 - cfg.count }, (_, i) => [i, i || 'None']), Math.min(cfg.fill, 4 - cfg.count))}${cfg.fill ? lev : ''}` : ''}<button class="go" id="go">Start the game</button>`;
     if (cfg.tab === 'net') b = `<label for="name">Your name</label><input id="name" maxlength="14" placeholder="What friends will see" value="${esc(cfg.name === 'You' ? '' : cfg.name)}" autocomplete="off"><button class="go" id="open">Open a room</button><label for="code">Or join a friend’s room</label><div class="row"><input id="code" maxlength="5" placeholder="Room code" autocapitalize="characters" autocomplete="off" value="${esc(joinCode)}"><button class="go alt" id="join">Join</button></div>`;
     const sv = store.get('save');
-    html($('setup'), `<div class="empires" role="group" aria-label="Empire">${EMPIRES.map(e => `<button data-e="${e}" aria-pressed="${e === id}">${A.vista(QN_THEMES[e]).replace('0 0 1600 1000', QN_THEMES[e].thumb).replace('YMax', 'YMid')}<span>${QN_THEMES[e].name}</span></button>`).join('')}</div>${sv ? `<button class="go alt" id="resume">Continue your saved game</button>` : ''}<div class="tabs" role="group" aria-label="Way to play">${tabs.map(([k, t]) => `<button data-set="tab" data-v="${k}" aria-pressed="${k === cfg.tab}">${t}</button>`).join('')}</div>${b}<p class="err" role="alert">${esc(err)}</p><div class="foot"><button class="link" id="how">How to play</button><button class="link" id="fb">Send feedback</button></div>`);
+    html($('setup'), `<div class="empires">${['Empires', 'Voyages'].map(gr => { const L = EMPIRES.filter(e => (QN_THEMES[e].group || 'Empires') === gr); return L.length ? `<div role="group" aria-label="${gr}" style="--n:${L.length}"><p>${gr}</p>${L.map(e => `<button data-e="${e}" aria-pressed="${e === id}">${A.vista(QN_THEMES[e]).replace('0 0 1600 1000', QN_THEMES[e].thumb).replace('YMax', 'YMid')}<span>${QN_THEMES[e].name}</span></button>`).join('')}</div>` : ''; }).join('')}</div>${sv ? `<button class="go alt" id="resume">Continue your saved game</button>` : ''}<div class="tabs" role="group" aria-label="Way to play">${tabs.map(([k, t]) => `<button data-set="tab" data-v="${k}" aria-pressed="${k === cfg.tab}">${t}</button>`).join('')}</div>${b}<p class="err" role="alert">${esc(err)}</p><div class="foot"><button class="link" id="how">How to play</button><button class="link" id="fb">Send feedback</button></div>`);
   }
   const joinCode = go.join || (/^#[A-Za-z]{5}$/.test(location.hash) ? location.hash.slice(1).toUpperCase() : '');
   if (joinCode && NET.available) cfg.tab = 'net';
@@ -217,7 +217,7 @@
     const r = D.routes[id], o = V.owner[id]; sel = id; focus = null; orderOn();
     let b = `<h3>${city(r.a)} to ${city(r.b)}</h3><p>${plural(r.len, TH.piece)}, ${plural(E.PTS[r.len], 'point')}. ${r.color < 0 ? 'Any one good' : tile(r.color, 20) + E.GOODS[r.color]}${r.llamas ? `, and at least ${r.llamas} ${TH.wild} ${TH.tollNote}` : ''}.</p>`;
     if (o !== undefined) b += `<p class="sub">Built by ${esc(V.players[o].name)}.</p>`;
-    else if (!E.canOwn(V, me, id)) b += `<p class="sub">${V.players.length === 2 ? 'In a two-player game only one of these twin roads can be built.' : 'You already own the twin of this road.'}</p>`;
+    else if (!E.canOwn(V, me, id)) b += `<p class="sub">${V.players.length === 2 ? `In a two-player game only one of these twin ${way}s can be built.` : `You already own the twin of this ${way}.`}</p>`;
     else {
       const ps = E.payments(V, me, id), mine = V.phase === 'play' && V.turn === me && !V.players[me].pending.length && !curtain;
       if (ps.length && mine && !V.drew) b += `<div class="pays">${ps.map((q, i) => `<button class="pay" data-claim="${id}" data-c="${q.c}" id="pay${i}">Pay ${q.n ? `<b>${q.n}</b>${tile(q.c)}` : ''}${q.w ? `<b>${q.w}</b>${tile(8)}` : ''}</button>`).join('')}</div>`;
@@ -254,7 +254,7 @@
   }
   function render() {
     if (!V) return; const pl = V.players[me], L = curtain ? { draw: false, claim: [], orders: false } : E.legal(V, me), my = V.phase === 'play' && V.turn === me && !curtain && !offline;
-    html($('chips'), V.players.map((p, i) => `<button class="chip${V.turn === i && V.phase === 'play' ? ' on' : ''}" id="p${i}" data-p="${i}" title="Show the roads ${esc(p.name)} built" style="--c:${A.PCOL[i]}"><span class="em">${emb(i, 26)}</span><b>${esc(p.name)}</b><span class="sc" title="Points from roads">${p.score}</span><small><span title="${TH.piece[0].toUpperCase() + TH.piece.slice(1)}s left">${plural(p.tiles, TH.piece)}</span> <span>${plural(p.cards, 'card')}</span> <span>${plural(p.nOrders, 'order')}</span></small></button>`).join(''));
+    html($('chips'), V.players.map((p, i) => `<button class="chip${V.turn === i && V.phase === 'play' ? ' on' : ''}" id="p${i}" data-p="${i}" title="Show the ${way}s ${esc(p.name)} built" style="--c:${A.PCOL[i]}"><span class="em">${emb(i, 26)}</span><b>${esc(p.name)}</b><span class="sc" title="Points from ${way}s">${p.score}</span><small><span title="${TH.piece[0].toUpperCase() + TH.piece.slice(1)}s left">${plural(p.tiles, TH.piece)}</span> <span>${plural(p.cards, 'card')}</span> <span>${plural(p.nOrders, 'order')}</span></small></button>`).join(''));
     html($('tools'), `<button id="tRules">Rules</button><button id="tSound" aria-pressed="${cfg.sound}">Sound ${cfg.sound ? 'on' : 'off'}</button><button id="tFeed">Feedback</button><button id="tMenu">Menu</button>`);
     track();
     // roads
@@ -265,12 +265,12 @@
     D.routes.forEach(r => { const g = $('r' + r.id); if (!g) return; const own = V.owner[r.id] !== undefined; g.classList.toggle('can', can.has(r.id)); g.classList.toggle('shut', !own && !E.isOpen(V, r.id)); g.classList.toggle('dim', hot !== null && !own && r.color !== hot && r.color >= 0); });
     // market
     const mk = V.market.map((c, i) => c < 0 ? '<span class="gc none"></span>' : `<button class="gc" id="m${i}" data-slot="${i}" style="--g:${A.COL[c]};--k:${A.INK[c]}" ${my && L.draw && !(V.drew && c === 8) && !pl.pending.length ? '' : 'disabled'}>${icon(c, 34)}<span>${E.GOODS[c]}</span></button>`).join('');
-    html($('market'), `<h2>Market</h2><div class="stalls">${mk}<button class="gc deck" id="deck" data-slot="-1" ${my && L.draw && (V.deck.length || E.total(V.discard)) && !pl.pending.length ? '' : 'disabled'}><svg class="ic" viewBox="-12 -12 24 24" width="34" height="34" aria-hidden="true">${A.emblem(2, '#ffcf3f')}</svg><span>Deck, ${V.deck.length}</span></button></div><div class="acts"><button id="bBuild" ${my && L.claim.length ? '' : 'disabled'}>Build a road${my && L.claim.length ? `, ${L.claim.length} ready` : ''}</button><button id="bOrders" ${my && L.orders ? '' : 'disabled'}>Ask for orders</button>${my && L.pass ? '<button id="bPass">Pass</button>' : ''}</div>`);
+    html($('market'), `<h2>Market</h2><div class="stalls">${mk}<button class="gc deck" id="deck" data-slot="-1" ${my && L.draw && (V.deck.length || E.total(V.discard)) && !pl.pending.length ? '' : 'disabled'}><svg class="ic" viewBox="-12 -12 24 24" width="34" height="34" aria-hidden="true">${A.emblem(2, '#ffcf3f')}</svg><span>Deck, ${V.deck.length}</span></button></div><div class="acts"><button id="bBuild" ${my && L.claim.length ? '' : 'disabled'}>Build a ${way}${my && L.claim.length ? `, ${L.claim.length} ready` : ''}</button><button id="bOrders" ${my && L.orders ? '' : 'disabled'}>Ask for orders</button>${my && L.pass ? '<button id="bPass">Pass</button>' : ''}</div>`);
     // orders
     const q = E.quarters(V, me), hide = curtain;
     html($('orders'), `<h2>Your ${TH.orders}</h2>${hide ? '' : `<ul>${pl.orders.map(o => { const r = D.orders[o], ok = E.orderDone(V, me, o); return `<li><button class="ord${ok ? ' ok' : ''}" data-o="${o}" id="o${o}"><span>${city(r.a)} to ${city(r.b)}</span><b>${ok ? '✓ ' : ''}${r.pts}</b></button></li>`; }).join('')}</ul><p class="q" title="${TH.cornersTip} for ${E.QUARTERS} points">${TH.corners} from ${TH.hub}: ${E.SUYU.map(s => `<span class="${q.includes(s) ? 'got' : ''}">${s}</span>`).join(' ')}</p>`}`);
     // hand
-    html($('hand'), hide ? '' : pl.hand.map((n, c) => n ? `<button class="stack${hot === c ? ' hot' : ''}" data-c="${c}" id="h${c}" aria-pressed="${hot === c}" style="--g:${A.COL[c]};--k:${A.INK[c]}" aria-label="${n} ${E.GOODS[c]}. Highlight matching roads">${icon(c, 38)}<span>${E.GOODS[c]}</span><b>${n}</b></button>` : '').join('') || '<p>Your hand is empty. Draw goods from the market.</p>');
+    html($('hand'), hide ? '' : pl.hand.map((n, c) => n ? `<button class="stack${hot === c ? ' hot' : ''}" data-c="${c}" id="h${c}" aria-pressed="${hot === c}" style="--g:${A.COL[c]};--k:${A.INK[c]}" aria-label="${n} ${E.GOODS[c]}. Highlight matching ${way}s">${icon(c, 38)}<span>${E.GOODS[c]}</span><b>${n}</b></button>` : '').join('') || '<p>Your hand is empty. Draw goods from the market.</p>');
     if (!hide && prevHand) pl.hand.forEach((n, c) => { if (n > prevHand[c] && $('h' + c) && !calm.matches) $('h' + c).animate([{ transform: 'translateY(-46px) scale(1.12)' }, { transform: 'none' }], { duration: 420, easing: 'cubic-bezier(.2,.8,.3,1)' }); });
     if (!hide) prevHand = pl.hand.slice();
     // newest event
@@ -342,7 +342,7 @@
   function track() {
     const top = Math.max(...V.players.map(p => p.score)) > 96 ? 150 : 100;
     if ($('track').dataset.top != top) { $('track').dataset.top = top; $('track').innerHTML = `<div class="rail" style="--n:${top}">${Array.from({ length: top / 10 + 1 }, (_, i) => `<span style="left:${i * 1000 / top}%">${i * 10}</span>`).join('')}</div>`; }
-    const rail = $('track').firstChild; $('track').setAttribute('aria-label', 'Road points: ' + V.players.map(p => `${p.name} ${p.score}`).join(', '));
+    const rail = $('track').firstChild; $('track').setAttribute('aria-label', Way + ' points: ' + V.players.map(p => `${p.name} ${p.score}`).join(', '));
     rail.querySelectorAll('.pawn').forEach(q => +q.dataset.p >= V.players.length && q.remove());
     V.players.forEach((p, i) => {
       let w = rail.querySelector(`[data-p="${i}"]`); if (!w) { w = document.createElement('div'); w.className = 'pawn'; w.dataset.p = i; w.style.background = A.PCOL[i]; rail.append(w); }
@@ -389,7 +389,7 @@
   function results() {
     if (!V || !V.final) return; const ord = V.players.map((_, i) => i).sort((a, b) => V.final[b].total - V.final[a].total), w = V.winners.map(i => esc(V.players[i].name));
     const row = (t, k, neg) => `<tr><th scope="row">${t}</th>${ord.map(i => `<td>${neg && V.final[i][k] ? '−' : ''}${V.final[i][k]}</td>`).join('')}</tr>`;
-    show('results', `<h2>${w.join(' and ')} ${w.length > 1 ? 'share the win' : w[0] === 'You' ? 'win' : 'wins'}</h2><table><thead><tr><td></td>${ord.map(i => `<th scope="col"><span class="em" style="background:${A.PCOL[i]}">${emb(i)}</span>${esc(V.players[i].name)}</th>`).join('')}</tr></thead><tbody>${row('Roads', 'routes')}${row('Orders finished', 'good')}${row('Orders missed', 'bad', 1)}${row('Longest road', 'longest')}${row(TH.corners, 'quarters')}</tbody><tfoot>${row('Total', 'total')}</tfoot></table><p>Longest unbroken road: ${ord.map(i => `${esc(V.players[i].name)} ${V.final[i].long}`).join(', ')}.</p><div class="row"><button class="go" id="again">${mode === 'guest' ? 'Back to the menu' : 'Play again'}</button><button class="go alt" data-close>Look at the map</button></div>`);
+    show('results', `<h2>${w.join(' and ')} ${w.length > 1 ? 'share the win' : w[0] === 'You' ? 'win' : 'wins'}</h2><table><thead><tr><td></td>${ord.map(i => `<th scope="col"><span class="em" style="background:${A.PCOL[i]}">${emb(i)}</span>${esc(V.players[i].name)}</th>`).join('')}</tr></thead><tbody>${row(Way + 's', 'routes')}${row('Orders finished', 'good')}${row('Orders missed', 'bad', 1)}${row('Longest ' + way, 'longest')}${row(TH.corners, 'quarters')}</tbody><tfoot>${row('Total', 'total')}</tfoot></table><p>Longest unbroken ${way}: ${ord.map(i => `${esc(V.players[i].name)} ${V.final[i].long}`).join(', ')}.</p><div class="row"><button class="go" id="again">${mode === 'guest' ? 'Back to the menu' : 'Play again'}</button><button class="go alt" data-close>Look at the map</button></div>`);
   }
   function leave() { show('leave', `<h2>Leave this game?</h2><p>${mode === 'guest' ? 'The computer will take over your seat.' : 'It is saved on this device, so you can continue it from the menu.'}</p><div class="row"><button class="go" id="quit">Leave</button><button class="go alt" data-close>Keep playing</button></div>`); }
   function toMenu() { hide(); clearTimeout(aiTimer); if (net) { net.close(); net = null; } S = V = null; offline = ''; menu(); }
@@ -406,16 +406,16 @@
     show('rules', `<h2>How to play</h2>
 <p>${TH.intro}</p>
 <h3>On your turn, do one thing</h3>
-<ul><li><b>Draw goods.</b> Take two cards from the market or the deck. A ${TH.wild} from the market counts as both.</li>
-<li><b>Build a road.</b> Tap a road on the map and pay one card per ${TH.piece}, all of its colour. Pale grey roads take any one good. ${TH.wilds[0].toUpperCase() + TH.wilds.slice(1)} stand in for anything.</li>
+<ul><li><b>Draw goods.</b> Take two cards from the market or the deck. ${/^[aeiou]/.test(TH.wild) ? 'An' : 'A'} ${TH.wild} from the market counts as both.</li>
+<li><b>Build a ${way}.</b> Tap a ${way} on the map and pay one card per ${TH.piece}, all of its colour. Pale grey ${way}s take any one good. ${TH.wilds[0].toUpperCase() + TH.wilds.slice(1)} stand in for anything.</li>
 <li><b>Ask for orders.</b> Look at three new orders and keep at least one.</li></ul>
-<p>Point at a player’s name, or tap it, to light up every road they have built.</p>
+<p>Point at a player’s name, or tap it, to light up every ${way} they have built.</p>
 <h3>${TH.tollHead}</h3><p>${TH.tollRule}</p>
-<h3>Twin roads</h3><p>One player cannot own both. With two players, only one of the pair can be built.</p>
+<h3>Twin ${way}s</h3><p>One player cannot own both. With two players, only one of the pair can be built.</p>
 <h3>Points</h3><table><thead><tr><th scope="row">${TH.piece[0].toUpperCase() + TH.piece.slice(1)}s</th>${[1, 2, 3, 4, 5, 6].map(n => `<td>${n}</td>`).join('')}</tr></thead><tbody><tr><th scope="row">Points</th>${[1, 2, 3, 4, 5, 6].map(n => `<td>${E.PTS[n]}</td>`).join('')}</tr></tbody></table>
-<ul><li>The track above the map counts road points as they are built. Orders and bonuses are added at the end.</li><li>A finished order adds its number. A missed one subtracts it.</li><li>The longest unbroken road earns ${E.LONGEST}. Ties all score.</li><li><b>${TH.corners}:</b> ${TH.cornersRule} for ${E.QUARTERS}.</li></ul>
+<ul><li>The track above the map counts ${way} points as they are built. Orders and bonuses are added at the end.</li><li>A finished order adds its number. A missed one subtracts it.</li><li>The longest unbroken ${way} earns ${E.LONGEST}. Ties all score.</li><li><b>${TH.corners}:</b> ${TH.cornersRule} for ${E.QUARTERS}.</li></ul>
 <h3>The end</h3><p>Everyone starts with ${E.TILES} ${TH.piece}s. When a player has two or fewer, every player takes one last turn.</p>
-<p class="sub">Places are real, and their positions are shifted to fit the board. Tap any city to read about it. The map, name and artwork are original, and this game is not connected with the makers of Ticket to Ride.</p><button class="go" data-close>Close</button>`);
+<p class="sub">${TH.placeNote || 'Places are real, and their positions are shifted to fit the board.'} Tap any stop to read about it. The map, name and artwork are original, and this game is not connected with the makers of Ticket to Ride.</p><button class="go" data-close>Close</button>`);
   }
   addEventListener('keydown', e => { if (e.key === 'Escape' && !dlg.open) closeCard(); }, { signal: off.signal });
   stop = () => { off.abort(); ro.disconnect(); clearTimeout(aiTimer); clearTimeout(noteTimer); clearTimeout(newsTimer); };

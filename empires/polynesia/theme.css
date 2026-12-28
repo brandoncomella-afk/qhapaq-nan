@@ -1,0 +1,11 @@
+/* Night violet, dawn coral and star gold. Layout comes from ../../style.css.
+   Shrikhand has no ʻokina, so island names stay in Alegreya Sans. */
+[data-empire=polynesia]{--dull:#8b8299;--disp:"Shrikhand",Constantia,Georgia,serif;--red:#54398a;--deep:#372663;--night:#1f143d;--sun:#ffd45e;--sea:#ff7f5f;--seaink:#35100a;--seahov:#ff9b80;--ink:#fff9ee;--soft:#d6c9ee;--paper:#fdf8ec;--brown:#2a1b45;--lit:#6a4ba8;--hov:#6a4ba8;--off:#45307a;--offink:#b6a6d8;--line:#9a80cc;--mark:#b43a24;--water:#bfe3df;
+--weave:url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 12'%3E%3Crect width='24' height='12' fill='%23fdf1d8'/%3E%3Cpath d='M0 12L6 2L12 12ZM12 12L18 2L24 12Z' fill='%23b43a24'/%3E%3Cpath d='M0 1H24' stroke='%231f143d' stroke-width='2'/%3E%3C/svg%3E") 0 0/auto 100% repeat-x}
+[data-empire=polynesia] h1,[data-empire=polynesia] h2,[data-empire=polynesia] h3{font-weight:400;letter-spacing:0}
+[data-empire=polynesia] #start h1{font-size:60px;line-height:.95}[data-empire=polynesia] #side h2{font-size:20px}[data-empire=polynesia] #pick h2{font-size:21px}[data-empire=polynesia] #pick h3{font-size:17px}[data-empire=polynesia] #card h3{font-size:21px;font-family:"Alegreya Sans",sans-serif;font-weight:800}[data-empire=polynesia] dialog h2{font-size:27px;color:var(--mark)}[data-empire=polynesia] dialog h3{font-size:19px;color:var(--mark)}[data-empire=polynesia] dialog tfoot td{font-size:27px;color:var(--mark)}
+[data-empire=polynesia] .city text{fill:#2a1b45;stroke:#fdf8ec;font-family:"Alegreya Sans",sans-serif;font-weight:800}
+[data-empire=polynesia] .chip .sc{font-size:30px}[data-empire=polynesia] .ord b{font-weight:400;font-size:20px}[data-empire=polynesia] .stack b{font-weight:400;font-size:19px}[data-empire=polynesia] .pay b{font-size:19px}[data-empire=polynesia] #pick .opt b{font-size:24px}[data-empire=polynesia] .opt b{font-size:28px}[data-empire=polynesia] #news strong{font-size:30px}[data-empire=polynesia] .code{font-size:44px}
+[data-empire=polynesia] .gc,[data-empire=polynesia] .stack{font-size:14px}[data-empire=polynesia] .opt{background:#ece2d4}[data-empire=polynesia] #pick .ord{background:#ece2d4}
+@media(max-width:560px){[data-empire=polynesia] #start h1{font-size:34px}[data-empire=polynesia] .chip .sc{font-size:21px}}
+[data-empire=polynesia] .road.can .stone{stroke:#e0245e}

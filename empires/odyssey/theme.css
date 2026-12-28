@@ -1,0 +1,12 @@
+/* Black glaze and terracotta. Layout comes from ../../style.css. */
+[data-empire=odyssey]{--dull:#8a7a6e;--disp:"Caesar Dressing",Constantia,Georgia,serif;--red:#46302a;--deep:#2a1c18;--night:#17100e;--sun:#f0924a;--sea:#e0803e;--seaink:#1d0f08;--seahov:#f3a05c;--ink:#fbf1de;--soft:#dcc7ae;--paper:#fcf3e1;--brown:#2a1c18;--lit:#6b4636;--hov:#5a3d33;--off:#33231e;--offink:#b09a88;--line:#94705c;--mark:#a5381f;--water:#bfd6d2;
+--weave:url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 12'%3E%3Crect width='24' height='12' fill='%23e0803e'/%3E%3Cpath d='M0 11V2H18V8H8V5H13M0 11H24' fill='none' stroke='%2317100e' stroke-width='2'/%3E%3C/svg%3E") 0 0/auto 100% repeat-x}
+[data-empire=odyssey] h1,[data-empire=odyssey] h2,[data-empire=odyssey] h3{font-weight:400;letter-spacing:0}
+[data-empire=odyssey] #start h1{font-size:64px;line-height:.95}[data-empire=odyssey] #side h2{font-size:20px}[data-empire=odyssey] #pick h2{font-size:21px}[data-empire=odyssey] #pick h3{font-size:17px}[data-empire=odyssey] #card h3{font-size:21px}[data-empire=odyssey] dialog h2{font-size:27px;color:var(--mark)}[data-empire=odyssey] dialog h3{font-size:19px;color:var(--mark)}[data-empire=odyssey] dialog tfoot td{font-size:27px;color:var(--mark)}
+[data-empire=odyssey] .city text{fill:#2a1c18;stroke:#fff3df;font-family:"Alegreya Sans",sans-serif;font-weight:800}
+[data-empire=odyssey] .chip .sc{font-size:30px}[data-empire=odyssey] .ord b{font-weight:400;font-size:20px}[data-empire=odyssey] .stack b{font-weight:400;font-size:19px}[data-empire=odyssey] .pay b{font-size:19px}[data-empire=odyssey] #pick .opt b{font-size:24px}[data-empire=odyssey] .opt b{font-size:28px}[data-empire=odyssey] #news strong{font-size:30px}[data-empire=odyssey] .code{font-size:44px}
+[data-empire=odyssey] .gc,[data-empire=odyssey] .stack{font-size:14px}[data-empire=odyssey] .opt{background:#efdfc2}[data-empire=odyssey] #pick .ord{background:#efdfc2}
+@media(max-width:560px){[data-empire=odyssey] #start h1{font-size:34px}[data-empire=odyssey] .chip .sc{font-size:21px}}
+[data-empire=odyssey] .road.can .stone{stroke:#0aa39a}
+/* Caesar Dressing draws zero as a diamond, so numbers use the text face. */
+[data-empire=odyssey] :is(.chip .sc,.ord b,.stack b,.pay b,.opt b,#news strong,.code,dialog tfoot td){font-family:"Alegreya Sans",sans-serif;font-weight:800}

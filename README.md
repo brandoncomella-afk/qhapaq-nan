@@ -1,5 +1,5 @@
 # Roads of Empire
-A browser board game about building the roads of three empires. Pick one on the title screen: Inca (Qhapaq Ñan), Roman (Mille Passus) or Mongol (Örtöö). Play it at https://brandoncomella-afk.github.io/qhapaq-nan/ (add `#inca`, `#rome` or `#mongol` to open one directly).
+A browser board game about building the roads of empires and following famous voyages. Pick one on the title screen: Inca (Qhapaq Ñan), Roman (Mille Passus), Mongol (Örtöö), the Odyssey (Nostos), Polynesia (Vaka) or the Silk Road (Sartapao). Play it at https://brandoncomella-afk.github.io/qhapaq-nan/ (add `#inca`, `#rome`, `#mongol`, `#odyssey`, `#polynesia` or `#silkroad` to open one directly).
 
 No build step: serve this folder and open index.html.
 - `empires/<name>/theme.js` goods, words, colours and pictures for one empire, with `theme.css` for its look (the Inca look is the default in `style.css`)
@@ -8,4 +8,5 @@ No build step: serve this folder and open index.html.
 - `art.js` map drawing, `app.js` screens, `net.js` online rooms (PeerJS; hidden inside Claude, which blocks WebRTC). A guest who joins a room is switched to the host's empire
 - `rome/` only redirects the old Roman link
 - Feedback: the in-game button opens a filled-in GitHub issue labelled `feedback`. List them with `gh issue list --label feedback`
-- Roman and Mongol coastlines are simplified from Natural Earth (public domain)
+- To add a game: make its `empires/<name>/` folder, then list it in `EMPIRES` in `app.js` and add its tags to `index.html`
+- Roman, Mongol, Odyssey and Silk Road coastlines are simplified from Natural Earth (public domain)
