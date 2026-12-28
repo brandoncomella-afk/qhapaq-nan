@@ -1,5 +1,5 @@
 # Roads of Empire
-A browser board game about building the roads of empires and following famous voyages. Pick one on the title screen: Inca (Qhapaq Ñan), Roman (Mille Passus), Mongol (Örtöö), the Odyssey (Nostos), Polynesia (Vaka) or the Silk Road (Sartapao). Play it at https://brandoncomella-afk.github.io/qhapaq-nan/ (add `#inca`, `#rome`, `#mongol`, `#odyssey`, `#polynesia` or `#silkroad` to open one directly).
+A browser board game about building the roads of empires and following famous voyages. Pick one on the title screen: Inca (Qhapaq Ñan), Roman (Mille Passus), Mongol (Örtöö), the Odyssey (Nostos), Polynesia (Vaka), the Silk Road (Sartapao) or an invented fantasy kingdom (The Lantern Roads). Play it at https://brandoncomella-afk.github.io/qhapaq-nan/ (add `#inca`, `#rome`, `#mongol`, `#odyssey`, `#polynesia`, `#silkroad` or `#fantasy` to open one directly).
 
 No build step: serve this folder and open index.html.
 - `empires/<name>/theme.js` goods, words, colours and pictures for one empire, with `theme.css` for its look (the Inca look is the default in `style.css`)

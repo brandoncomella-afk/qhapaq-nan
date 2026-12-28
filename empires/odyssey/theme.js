@@ -54,7 +54,7 @@ ${run(850, 1, R, 0)}${run(900, 1.200, K, 30)}<path d="M0 950H1600V1000H0Z" fill=
   }
 
   const TH = {
-    id: 'odyssey', name: 'Odyssey', thumb: '760 300 720 540', group: 'Voyages', title: 'Nostos', lead: 'Sail home with Odysseus, from Troy to Ithaca.', store: 'od.', rotate: false, way: 'route', piece: 'oar', tiles: 40, labelSize: 21,
+    id: 'odyssey', name: 'Odyssey', thumb: '760 300 720 540', group: 'Legends', title: 'Nostos', lead: 'Sail home with Odysseus, from Troy to Ithaca.', store: 'od.', rotate: false, way: 'route', piece: 'oar', tiles: 40, labelSize: 21,
     goods: ['Barley', 'Olive oil', 'Bronze', 'Wine', 'Wool', 'Linen', 'Pigs', 'Pitch', 'Owl'], wild: 'owl', wilds: 'owls',
     hub: 'Ithaca', regions: ['Monsters', 'Kings', 'War', 'Egypt'], bots: ['Penelope', 'Telemachus', 'Nausicaa'],
     regionNote: { Monsters: 'The wanderings, in the western sea', Kings: 'The mainland, where kings and gods live', War: 'The Trojan War and the way home from it', Egypt: 'The southern sea, where Menelaus wandered', Coast: 'Between the four voyages', Ithaca: 'Home, at last' },

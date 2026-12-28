@@ -11,7 +11,7 @@ button{cursor:pointer;border:0;touch-action:manipulation}button:disabled{cursor:
 
 #menu{position:relative;height:100%;overflow:auto;display:grid;align-items:center}
 #vista{position:fixed;inset:0}#vista svg{width:100%;height:100%;display:block}
-#start{position:relative;width:min(500px,calc(100% - 32px));margin:14px 0 14px clamp(16px,6vw,96px);background:var(--deep);padding:24px 26px 8px;border-radius:6px;box-shadow:0 18px 50px #3b071599}
+#start{position:relative;width:min(570px,calc(100% - 32px));margin:14px 0 14px clamp(16px,4vw,96px);background:var(--deep);padding:24px 26px 8px;border-radius:6px;box-shadow:0 18px 50px #3b071599}
 #start::before,#game>header::after{content:"";display:block;height:10px;background:var(--weave)}
 #start::before{margin:-30px -26px 22px;border-radius:6px 6px 0 0;height:14px}
 #start h1{font-size:56px;color:var(--sun);font-weight:900}
@@ -130,4 +130,4 @@ dialog tfoot th{text-align:left;padding:8px 0}dialog tfoot tr{border-top:3px sol
 dialog{padding:18px 16px}dialog::before{margin:-18px -16px 14px}dialog table{font-size:15px}
 }
 @media(max-height:700px) and (min-width:901px){.stack{height:68px}#hand{min-height:88px;padding:10px}.gc{height:74px}}
-@media(max-width:560px){.empires>div{flex:1 1 100%;grid-template-columns:repeat(3,minmax(0,1fr))}}
+@media(max-width:560px){.empires>div:first-child{flex:1 1 100%}}
